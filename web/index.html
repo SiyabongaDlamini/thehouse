@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>THE HOUSE — Interactive Architectural Sanctuary & Investor Walkthrough</title>
+  <meta name="description" content="One House. One Society. Unlimited Possibilities. Explore the photorealistic interactive 3D architectural sanctuary of THE HOUSE." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Fullscreen WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Loading Curtain -->
+  <div id="loader" class="loader">
+    <div class="loader-inner">
+      <div class="crest-line"></div>
+      <h1 class="brand-title">THE HOUSE</h1>
+      <p class="brand-sub">INITIALIZING PHOTOREAL ARCHITECTURAL SANCTUARY</p>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+      <div id="progress-label" class="progress-label">Loading geometry &amp; PBR materials… 0%</div>
+    </div>
+  </div>
+
+  <!-- Cryptographic Founding Access Gate Overlay -->
+  <div id="access-gate" class="access-gate hidden">
+    <div class="gate-card">
+      <div class="gate-eyebrow">CONFIDENTIAL INVESTOR WALKTHROUGH &bull; 2026</div>
+      <h1 class="gate-title">THE HOUSE</h1>
+      <p class="gate-motto">One House. One Society. Unlimited Possibilities.</p>
+      <div class="gate-divider"></div>
+      <p class="gate-desc">
+        Step inside our invitation-only architectural sanctuary designed for vetted founders and capital allocators.
+        Explore all five spatial zones freely in first-person, drone orbit, or guided cinematic tour.
+      </p>
+      <form id="gate-form" class="gate-form">
+        <label for="pass-code" class="gate-label">FOUNDING ACCESS PASS</label>
+        <div class="gate-input-row">
+          <input
+            id="pass-code"
+            type="text"
+            maxlength="8"
+            value="202601"
+            placeholder="202601"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="submit" class="btn-gold">UNLOCK &amp; ENTER</button>
+        </div>
+      </form>
+      <div class="gate-meta">
+        <span>Pre-Seed Ask: <strong>$600K SAFE</strong></span>
+        <span>&bull;</span>
+        <span>Year 1 Target: <strong>$1.45M ARR</strong></span>
+        <span>&bull;</span>
+        <span>5 Spatial Zones</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main HUD (visible after entering) -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Bar -->
+    <header class="hud-top">
+      <div class="brand-badge">
+        <span class="brand-mark">THE HOUSE</span>
+        <span class="brand-sep"></span>
+        <span id="hud-zone-label" class="brand-zone">ESTATE GATES</span>
+      </div>
+
+      <!-- Control Mode & Environment Toolbar -->
+      <div class="toolbar">
+        <div class="segmented" role="group" aria-label="Navigation Mode">
+          <button class="seg-btn active" data-mode="orbit" title="360° Drone Orbit & Zoom">Orbit</button>
+          <button class="seg-btn" data-mode="walk" title="First-Person Walkthrough (WASD + Mouse)">Walk</button>
+          <button class="seg-btn" data-mode="tour" title="Slow Cinematic Auto-Tour">Guided Tour</button>
+        </div>
+
+        <div class="segmented" role="group" aria-label="Lighting Mood">
+          <button class="seg-btn active" data-mood="golden" title="Golden Hour Sunlight">Golden</button>
+          <button class="seg-btn" data-mood="twilight" title="Evening Gala Illumination">Twilight</button>
+          <button class="seg-btn" data-mood="daylight" title="Crisp Architectural Daylight">Daylight</button>
+        </div>
+
+        <div class="icon-actions">
+          <button id="btn-doors" class="pill-btn active" title="Open / Close Bronze Entrance Doors (O)">Doors: Open</button>
+          <button id="btn-fountains" class="pill-btn active" title="Toggle Water & Fountain Physics (F)">Water: On</button>
+          <button id="btn-memo" class="pill-btn gold-outline" title="Open Investor Memorandum Summary">Investor Brief</button>
+          <button id="btn-help" class="pill-btn icon-only" title="Keyboard & Mouse Controls">?</button>
+          <button id="btn-fullscreen" class="pill-btn icon-only" title="Toggle Fullscreen">&#x26F6;</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Walk-Mode Level Selector & Crosshair Hint -->
+    <div id="walk-bar" class="walk-bar hidden">
+      <div class="walk-hint">
+        <strong>WASD / Arrows</strong> Move &bull; <strong>Drag Mouse</strong> Look &bull; <strong>Shift</strong> Fast &bull; <strong>Q/E</strong> Floor Height
+      </div>
+      <div class="floor-pills">
+        <button class="floor-btn" data-elevation="-3.8">Sunken Pool (-3.8m)</button>
+        <button class="floor-btn active" data-elevation="0.0">Ground Sanctuary (0m)</button>
+        <button class="floor-btn" data-elevation="4.65">Upper Balcony (+4.6m)</button>
+      </div>
+    </div>
+
+    <!-- Collapsible Zone Briefing Card (Right Side) -->
+    <aside id="zone-card" class="zone-card">
+      <div class="zone-card-head">
+        <span id="zone-tag" class="zone-tag">ZONE 01</span>
+        <button id="btn-card-toggle" class="card-min-btn" title="Minimize Card">&minus;</button>
+      </div>
+      <h2 id="zone-title" class="zone-title">Grand Estate Gates</h2>
+      <p id="zone-desc" class="zone-desc">
+        Cryptographic Founding Pass arrival before the limestone estate piers, open wrought-iron gates, and cobblestone motor court.
+      </p>
+      <div id="zone-stat" class="zone-stat">Interactive 3D Sanctuary &bull; Full Inside &amp; Outside</div>
+    </aside>
+
+    <!-- Bottom Spatial Zone Quick-Jump Dock -->
+    <nav class="zone-dock" aria-label="Spatial Zones">
+      <button class="dock-btn active" data-zone="gates">Estate Gates</button>
+      <button class="dock-btn" data-zone="porte">Porte-Cochère</button>
+      <button class="dock-btn" data-zone="mainhall">Main Hall</button>
+      <button class="dock-btn" data-zone="lounge">Private Lounge</button>
+      <button class="dock-btn" data-zone="investor">Investor Room</button>
+      <button class="dock-btn" data-zone="innovation">Innovation Suite</button>
+      <button class="dock-btn" data-zone="courtyard">Sunken Pool</button>
+      <button class="dock-btn" data-zone="aerial">Aerial Estate</button>
+    </nav>
+
+    <!-- Mobile Walk Controls (shown on touch devices in walk mode) -->
+    <div id="touch-pad" class="touch-pad hidden">
+      <button data-dir="forward">&#9650;</button>
+      <div class="touch-row">
+        <button data-dir="left">&#9664;</button>
+        <button data-dir="backward">&#9660;</button>
+        <button data-dir="right">&#9654;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Investor Memorandum Slide-Over Drawer -->
+  <div id="memo-drawer" class="memo-drawer hidden">
+    <div class="memo-backdrop" id="memo-backdrop"></div>
+    <div class="memo-panel">
+      <div class="memo-head">
+        <div>
+          <div class="gate-eyebrow">PRE-SEED MEMORANDUM &bull; 2026</div>
+          <h2>THE HOUSE — Executive Summary</h2>
+        </div>
+        <button id="btn-memo-close" class="pill-btn icon-only">&times;</button>
+      </div>
+      <div class="memo-body">
+        <p class="memo-lead">
+          An invitation-only, quarterly virtual society inside a photorealistic architectural sanctuary — uniting vetted founders, capital allocators, and frontier builders in high-trust spatial sessions.
+        </p>
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <span class="kpi-label">PRE-SEED ASK</span>
+            <strong class="kpi-val">$600,000</strong>
+            <span class="kpi-sub">Post-Money SAFE</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">YEAR 1 TARGET</span>
+            <strong class="kpi-val">$1.45M ARR</strong>
+            <span class="kpi-sub">120 Paid Principals (~78% GM)</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">YEAR 3 SCALE</span>
+            <strong class="kpi-val">$7.80M+ ARR</strong>
+            <span class="kpi-sub">600 Members / 4 Houses (~84% GM)</span>
+          </div>
+        </div>
+
+        <h3>Curated Quarterly Cohort Density (50–75 Principals)</h3>
+        <div class="cohort-bars">
+          <div class="cb-row"><span>Founders</span><div class="cb-track"><div style="width:35%"></div></div><strong>35%</strong></div>
+          <div class="cb-row"><span>Capital Allocators</span><div class="cb-track"><div style="width:30%"></div></div><strong>30%</strong></div>
+          <div class="cb-row"><span>Emerging Builders</span><div class="cb-track"><div style="width:25%"></div></div><strong>25%</strong></div>
+          <div class="cb-row"><span>Wildcards</span><div class="cb-track"><div style="width:10%"></div></div><strong>10%</strong></div>
+        </div>
+
+        <h3>Five Purpose-Built Spatial Zones</h3>
+        <ul class="zone-list">
+          <li><strong>The Main Hall:</strong> Double-height Calacatta marble arrival atrium with Nero Marquina compass medallion &amp; mezzanine galleries.</li>
+          <li><strong>The Private Lounge:</strong> Low-lit fireside walnut sanctuary overlooking the sunken courtyard &amp; reflecting pool.</li>
+          <li><strong>The Investor Room:</strong> Acoustically isolated executive boardroom with live financial briefing display wall.</li>
+          <li><strong>The Innovation &amp; Collaboration Suite:</strong> Stepped travertine 3D showcase stage &amp; spatial deal-structuring masterplan wall.</li>
+          <li><strong>Sunken Courtyard &amp; Reflecting Pool:</strong> Cruciform turquoise pool with 3 ballistic fountain jets, arched colonnades &amp; glass promenade bridge.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls Help Modal -->
+  <div id="help-modal" class="help-modal hidden">
+    <div class="help-card">
+      <div class="memo-head">
+        <h3>Navigation &amp; Interactive Controls</h3>
+        <button id="btn-help-close" class="pill-btn icon-only">&times;</button>
+      </div>
+      <div class="help-grid">
+        <div><strong>Orbit Mode</strong><p>Left-drag to orbit 360&deg;, scroll/pinch to zoom, right-drag to pan anywhere inside or outside the estate.</p></div>
+        <div><strong>Walk Mode</strong><p>Use <code>W A S D</code> or Arrow keys to walk through doors &amp; rooms. Drag mouse to look around, hold <code>Shift</code> to move briskly, press <code>Q/E</code> to adjust eye elevation.</p></div>
+        <div><strong>Guided Tour</strong><p>Relax for a slow cinematic walkthrough of every exterior &amp; interior sanctuary zone. Any click or key press hands control right back to you.</p></div>
+        <div><strong>Shortcuts</strong><p><code>1–8</code> Jump to Zones &bull; <code>O</code> Toggle Bronze Doors &bull; <code>F</code> Toggle Fountains &bull; <code>L</code> Cycle Lighting Mood</p></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=4"></script>
+</body>
+</html>

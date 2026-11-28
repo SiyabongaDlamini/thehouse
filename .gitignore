@@ -1,0 +1,16 @@
+# OS & Python
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+
+# Temporary render frames, backups & video renders
+mvp_frames/
+photoreal_frames/
+*.blend1
+*.mp4
+check_*.png
+hero_*.png
+
+# Vercel local state
+.vercel/
