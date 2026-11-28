@@ -5,6 +5,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
@@ -30,6 +31,7 @@ const ZONES = {
     walkPos: b2t(0.0, -48.5, 1.72),
     walkYaw: 0,
     floorZ: 0.0,
+    interior: false,
   },
   porte: {
     id: 'porte',
@@ -42,6 +44,7 @@ const ZONES = {
     walkPos: b2t(0.0, -13.6, 1.72),
     walkYaw: 0,
     floorZ: 0.0,
+    interior: false,
   },
   mainhall: {
     id: 'mainhall',
@@ -54,18 +57,20 @@ const ZONES = {
     walkPos: b2t(0.0, -4.6, 1.72),
     walkYaw: 0,
     floorZ: 0.0,
+    interior: true,
   },
   lounge: {
     id: 'lounge',
     tag: 'FIRESIDE • ZONE 04',
     title: 'The Private Lounge',
-    desc: 'Low-lit walnut-coffered fireside salon with bespoke cognac leather seating, curated library shelving, and panoramic views onto the sunken courtyard.',
-    stat: 'Acoustic Intimacy • Flickering Hearth & Courtyard Vista',
+    desc: 'Low-lit walnut-coffered fireside salon with tailored cognac leather club chairs, forged hearth grate, and dusk views onto the sunken courtyard.',
+    stat: 'Fireside Intimacy • 2700K Hearth Anchor & Soft Shadows',
     pos: b2t(2.6, 2.3, 1.85),
-    target: b2t(-2.2, 5.8, 1.45),
+    target: b2t(-2.4, 5.6, 1.35),
     walkPos: b2t(0.4, 2.4, 1.72),
-    walkYaw: 0.3,
+    walkYaw: 0.35,
     floorZ: 0.0,
+    interior: true,
   },
   investor: {
     id: 'investor',
@@ -78,18 +83,20 @@ const ZONES = {
     walkPos: b2t(6.8, -2.5, 1.72),
     walkYaw: -1.15,
     floorZ: 0.0,
+    interior: true,
   },
   innovation: {
     id: 'innovation',
     tag: 'WEST SUITE • ZONE 06',
     title: 'Innovation & Collaboration Suite',
-    desc: 'Stepped circular travertine showcase stage under a glowing halo ring, paired with the architectural deal-flow masterplan wall for live founder demos.',
-    stat: 'Volumetric Product Showcase Stage • Spatial Deal-Structuring Wall',
-    pos: b2t(-6.2, -3.5, 1.95),
-    target: b2t(-11.6, 0.3, 1.95),
+    desc: 'Stepped travertine stage showcasing the levitating chrome biometric crown visor under a glowing halo ring, backed by the obsidian Deal-Flow Masterplan wall.',
+    stat: 'Chrome Biometric Crown Visor • Dark Obsidian Glass Display',
+    pos: b2t(-6.1, -3.4, 1.92),
+    target: b2t(-11.4, 0.35, 1.88),
     walkPos: b2t(-6.8, -2.5, 1.72),
     walkYaw: 1.15,
     floorZ: 0.0,
+    interior: true,
   },
   courtyard: {
     id: 'courtyard',
@@ -102,20 +109,30 @@ const ZONES = {
     walkPos: b2t(-6.4, 14.0, -2.08),
     walkYaw: -2.4,
     floorZ: -3.8,
+    interior: false,
   },
   aerial: {
     id: 'aerial',
     tag: 'ESTATE OVERVIEW • ZONE 08',
     title: 'Aerial Estate Vista',
-    desc: 'Full bird’s-eye perspective of the U-shaped neoclassical limestone estate, standing-seam zinc roofs, barrel dormers, reflecting pool, and surrounding woodland.',
+    desc: 'Full bird’s-eye perspective of the U-shaped neoclassical limestone estate, standing-seam zinc roofs, barrel dormers, reflecting pool, and mature oak woodland.',
     stat: 'Complete 3D Architectural Asset • Full 360° Free Exploration',
     pos: b2t(28.0, -44.0, 22.0),
     target: b2t(0.0, 4.0, 2.5),
     walkPos: b2t(0.0, 6.2, 6.37),
     walkYaw: Math.PI,
     floorZ: 4.65,
+    interior: false,
   },
 };
+
+// Scripted entry sequence upon unlocking the Founding Access Key:
+// Estate Gates -> glide past fountain & open Porte-Cochère -> Main Hall!
+const ENTRY_GLIDE = [
+  { pos: b2t(0.0, -48.0, 3.3), target: b2t(0.0, -9.0, 4.4), zone: 'gates', dur: 1.6 },
+  { pos: b2t(0.0, -14.2, 2.15), target: b2t(0.0, 1.0, 2.3), zone: 'porte', dur: 2.3 },
+  { pos: b2t(0.0, -5.6, 2.15), target: b2t(0.0, 4.8, 2.05), zone: 'mainhall', dur: 2.2 },
+];
 
 const TOUR_WAYPOINTS = [
   { pos: b2t(0.0, -54.0, 3.6), target: b2t(0.0, -10.0, 5.2), zone: 'gates', dur: 6.0 },
@@ -123,15 +140,15 @@ const TOUR_WAYPOINTS = [
   { pos: b2t(0.0, -11.5, 2.0), target: b2t(0.0, 1.5, 2.2), zone: 'porte', dur: 5.0 },
   { pos: b2t(0.0, -4.2, 2.1), target: b2t(0.0, 5.5, 1.9), zone: 'mainhall', dur: 5.5 },
   { pos: b2t(6.4, -3.2, 1.95), target: b2t(11.6, 0.3, 2.0), zone: 'investor', dur: 6.5 },
-  { pos: b2t(-6.4, -3.2, 1.95), target: b2t(-11.6, 0.3, 1.95), zone: 'innovation', dur: 6.5 },
-  { pos: b2t(2.2, 2.6, 1.85), target: b2t(-2.2, 5.8, 1.45), zone: 'lounge', dur: 6.0 },
+  { pos: b2t(-6.1, -3.4, 1.92), target: b2t(-11.4, 0.35, 1.88), zone: 'innovation', dur: 6.5 },
+  { pos: b2t(2.6, 2.3, 1.85), target: b2t(-2.4, 5.6, 1.35), zone: 'lounge', dur: 6.0 },
   { pos: b2t(0.0, 8.8, 7.6), target: b2t(0.0, 20.5, -2.5), zone: 'courtyard', dur: 6.5 },
   { pos: b2t(0.0, 31.2, 3.5), target: b2t(0.0, 14.5, -1.6), zone: 'courtyard', dur: 6.5 },
   { pos: b2t(28.0, -42.0, 22.0), target: b2t(0.0, 4.0, 2.5), zone: 'aerial', dur: 7.0 },
 ];
 
 // ============================================================================
-// Lighting Mood Presets
+// Lighting Mood Presets (Clamped Exposure <= 0.88, Balanced Twilight Ratios)
 // ============================================================================
 const MOODS = {
   golden: {
@@ -141,34 +158,40 @@ const MOODS = {
     rayleigh: 2.0,
     mie: 0.006,
     mieG: 0.84,
-    sunColor: 0xffc988,
-    sunIntensity: 3.4,
-    hemiSky: 0x8eb4df,
-    hemiGround: 0x524536,
-    hemiIntensity: 0.48,
-    fogColor: 0xd6c4ac,
-    fogDensity: 0.0020,
-    exposure: 0.86,
-    practicalMult: 1.15,
-    bloomStrength: 0.22,
+    sunColor: 0xffc88a,
+    sunIntensity: 3.1,
+    hemiSky: 0x7aa2d4,
+    hemiGround: 0x43382c,
+    hemiIntensity: 0.42,
+    hemiInterior: 0.22,
+    envOutdoor: 0.62,
+    envIndoor: 0.24,
+    fogColor: 0xd0beaa,
+    fogDensity: 0.0018,
+    exposure: 0.84,
+    practicalMult: 0.85,
+    bloomStrength: 0.26,
   },
   twilight: {
-    sunElev: 2.0,
+    sunElev: 2.2,
     sunAzim: -135,
-    turbidity: 8.0,
-    rayleigh: 3.4,
-    mie: 0.012,
+    turbidity: 7.5,
+    rayleigh: 3.2,
+    mie: 0.011,
     mieG: 0.86,
-    sunColor: 0xff8d54,
-    sunIntensity: 1.15,
-    hemiSky: 0x2a3b68,
-    hemiGround: 0x1d1917,
-    hemiIntensity: 0.45,
-    fogColor: 0x192033,
-    fogDensity: 0.0038,
-    exposure: 0.92,
-    practicalMult: 2.35,
-    bloomStrength: 0.38,
+    sunColor: 0xff8d58,
+    sunIntensity: 0.95,
+    hemiSky: 0x1c283d,
+    hemiGround: 0x12151c,
+    hemiIntensity: 0.26,
+    hemiInterior: 0.16,
+    envOutdoor: 0.42,
+    envIndoor: 0.18,
+    fogColor: 0x161d2e,
+    fogDensity: 0.0034,
+    exposure: 0.85,
+    practicalMult: 1.0, // Localized 2700K pools calibrated cleanly for twilight — zero blowout!
+    bloomStrength: 0.32,
   },
   daylight: {
     sunElev: 44,
@@ -177,25 +200,28 @@ const MOODS = {
     rayleigh: 1.1,
     mie: 0.003,
     mieG: 0.75,
-    sunColor: 0xfff5e4,
-    sunIntensity: 4.1,
-    hemiSky: 0xb7d8ff,
-    hemiGround: 0x766c5a,
-    hemiIntensity: 0.92,
-    fogColor: 0xdce8f4,
-    fogDensity: 0.0014,
-    exposure: 1.06,
-    practicalMult: 0.55,
-    bloomStrength: 0.16,
+    sunColor: 0xfff4e2,
+    sunIntensity: 3.4,
+    hemiSky: 0xa6caf5,
+    hemiGround: 0x625a4c,
+    hemiIntensity: 0.62,
+    hemiInterior: 0.32,
+    envOutdoor: 0.72,
+    envIndoor: 0.30,
+    fogColor: 0xd2e1ef,
+    fogDensity: 0.0013,
+    exposure: 0.87,
+    practicalMult: 0.45,
+    bloomStrength: 0.20,
   },
 };
 
 // ============================================================================
-// Core State
+// Core Renderer, ACES Filmic Tone Mapping, GTAO Contact AO & Bloom (>1.15)
 // ============================================================================
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0xd9cbb8, 0.0022);
+scene.fog = new THREE.FogExp2(0x161d2e, 0.0034);
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.12, 420);
 camera.position.copy(ZONES.gates.pos);
@@ -206,18 +232,41 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 0.85;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.xr.enabled = true;
 container.appendChild(renderer.domElement);
 
-// Post-processing with subtle cinema bloom
+// Post-processing pipeline: RenderPass -> GTAO Contact AO -> Strict HDR Bloom (>1.15) -> OutputPass
 const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
+const renderPass = new RenderPass(scene, camera);
+composer.addPass(renderPass);
+
+const gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
+gtaoPass.output = GTAOPass.OUTPUT.Default;
+gtaoPass.updateGtaoMaterial({
+  radius: 0.44,
+  distanceExponent: 1.75,
+  thickness: 1.0,
+  scale: 1.18,
+  samples: 12,
+  distanceFallOff: 0.85,
+});
+gtaoPass.updatePdMaterial({
+  lumaPhi: 8.0,
+  depthPhi: 2.0,
+  normalPhi: 3.0,
+  radius: 4.0,
+  samples: 8,
+});
+composer.addPass(gtaoPass);
+
+// Strict luminanceThreshold = 1.15 so ONLY true HDR emissive bulbs/embers/halo bloom!
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.22,
-  0.55,
-  0.92
+  0.32,
+  0.38,
+  1.15
 );
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
@@ -239,8 +288,8 @@ scene.add(sky);
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
 let envRT = null;
 
-// Primary Sun + Hemisphere + Architectural Practicals
-const sunLight = new THREE.DirectionalLight(0xffd7a4, 3.8);
+// Primary Sun + Cool Twilight Hemisphere
+const sunLight = new THREE.DirectionalLight(0xff8d58, 0.95);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
 sunLight.shadow.camera.near = 5;
@@ -255,25 +304,29 @@ sunLight.shadow.normalBias = 0.03;
 scene.add(sunLight);
 scene.add(sunLight.target);
 
-const hemiLight = new THREE.HemisphereLight(0x9ec0e8, 0x5c4f3d, 0.72);
+const hemiLight = new THREE.HemisphereLight(0x1c283d, 0x12151c, 0.26);
 scene.add(hemiLight);
 
 const practicalLights = [];
 let fireplaceLight = null;
 let doorPivotL = null;
 let doorPivotR = null;
+let visorPivot = null;
+let visorBaseY = 1.72;
 
 const state = {
   entered: false,
   mode: 'orbit', // 'orbit' | 'walk' | 'tour'
-  mood: 'golden',
+  mood: 'twilight',
   zone: 'gates',
-  doorsOpen: true,
+  doorsOpen: false,
   doorAngle: 0.0,
   fountainsOn: true,
   transition: null,
+  entryQueue: [],
   tourIdx: 0,
   tourT: 0,
+  isInteriorCam: false,
   walk: {
     yaw: 0,
     pitch: -0.04,
@@ -291,10 +344,18 @@ const fountainSystems = [];
 const windShaders = [];
 
 // ============================================================================
-// Lighting & Sky Setup
+// Lighting & Sky Setup (with Interior vs Exterior Ambient Balance)
 // ============================================================================
+function isCameraIndoors(p) {
+  // Main mansion interior footprint in Three.js Y-up (bx = p.x, by = -p.z, bz = p.y)
+  const bx = p.x;
+  const by = -p.z;
+  const bz = p.y;
+  return bx > -13.2 && bx < 13.2 && by > -7.2 && by < 9.2 && bz > -0.2 && bz < 8.9;
+}
+
 function applyMood(moodKey) {
-  const m = MOODS[moodKey] || MOODS.golden;
+  const m = MOODS[moodKey] || MOODS.twilight;
   state.mood = moodKey;
 
   const phi = THREE.MathUtils.degToRad(90 - m.sunElev);
@@ -311,7 +372,7 @@ function applyMood(moodKey) {
   if (envRT) envRT.dispose();
   envRT = pmremGenerator.fromScene(sky);
   scene.environment = envRT.texture;
-  scene.environmentIntensity = moodKey === 'twilight' ? 0.55 : 0.82;
+  scene.environmentIntensity = state.isInteriorCam ? m.envIndoor : m.envOutdoor;
 
   sunLight.position.copy(sunDir).multiplyScalar(85);
   sunLight.color.setHex(m.sunColor);
@@ -319,7 +380,7 @@ function applyMood(moodKey) {
 
   hemiLight.color.setHex(m.hemiSky);
   hemiLight.groundColor.setHex(m.hemiGround);
-  hemiLight.intensity = m.hemiIntensity;
+  hemiLight.intensity = state.isInteriorCam ? m.hemiInterior : m.hemiIntensity;
 
   scene.fog.color.setHex(m.fogColor);
   scene.fog.density = m.fogDensity;
@@ -340,33 +401,48 @@ function applyMood(moodKey) {
 }
 
 function setupArchitecturalLights() {
+  // Physically calibrated localized 2700K (#ff9e5e) PointLights with decay = 2.0
+  // and realistic distance cutoffs. Primary interior fixtures cast soft shadows!
   const specs = [
-    // Porte-Cochère & Front Gates
-    { pos: b2t(0.0, -9.65, 5.45), color: 0xffc478, base: 14, dist: 18 },
-    { pos: b2t(-7.2, -46.8, 4.35), color: 0xffc070, base: 10, dist: 16 },
-    { pos: b2t(7.2, -46.8, 4.35), color: 0xffc070, base: 10, dist: 16 },
-    // Main Hall Chandelier
-    { pos: b2t(0.0, -2.5, 5.5), color: 0xffdfb0, base: 26, dist: 24 },
-    { pos: b2t(0.0, 3.8, 7.2), color: 0xffdcb0, base: 14, dist: 18 },
-    // Private Lounge + Fireplace
-    { pos: b2t(0.0, 5.4, 3.8), color: 0xffcc88, base: 16, dist: 15 },
-    { pos: b2t(-4.2, 5.4, 0.9), color: 0xff6e24, base: 14, dist: 11, fire: true },
-    // East Wing: Investor Room
-    { pos: b2t(9.1, 0.3, 2.9), color: 0xffe4bc, base: 22, dist: 16 },
-    { pos: b2t(7.6, -1.8, 2.7), color: 0xffd194, base: 10, dist: 12 },
-    // West Wing: Innovation & Collaboration Suite
-    { pos: b2t(-8.9, 0.5, 3.0), color: 0xfff0da, base: 24, dist: 16 },
-    { pos: b2t(-10.8, 0.3, 2.6), color: 0xffe6c4, base: 11, dist: 12 },
+    // Exterior Porte-Cochère & Estate Entry Gates
+    { pos: b2t(0.0, -9.65, 5.35), color: 0xffa860, base: 18.0, dist: 16, shadow: false },
+    { pos: b2t(-7.2, -46.8, 4.35), color: 0xffa258, base: 11.0, dist: 14, shadow: false },
+    { pos: b2t(7.2, -46.8, 4.35), color: 0xffa258, base: 11.0, dist: 14, shadow: false },
+
+    // Main Hall Chandelier (warm architectural pool casting grounded shadows)
+    { pos: b2t(0.0, -2.50, 5.45), color: 0xffad6c, base: 16.5, dist: 15, shadow: true },
+    { pos: b2t(0.0, 3.40, 7.10), color: 0xffa664, base: 7.5, dist: 12, shadow: false },
+
+    // Private Lounge: Fireside Intimacy (Fireplace is the warm visual anchor!)
+    { pos: b2t(-4.15, 5.40, 0.85), color: 0xff7f36, base: 11.0, dist: 10.5, shadow: true, fire: true },
+    { pos: b2t(2.55, 3.75, 1.75), color: 0xff9e5e, base: 2.8, dist: 6.5, shadow: false },
+    { pos: b2t(2.55, 7.05, 1.75), color: 0xff9e5e, base: 2.8, dist: 6.5, shadow: false },
+
+    // East Wing: The Investor Room (executive pool over table, zero washout on screen)
+    { pos: b2t(9.10, 0.30, 2.85), color: 0xffb87c, base: 10.5, dist: 11.5, shadow: true },
+    { pos: b2t(7.40, -2.20, 2.65), color: 0xffa060, base: 3.2, dist: 7.5, shadow: false },
+
+    // West Wing: Innovation & Collaboration Suite (halo pool + crisp pedestal accent)
+    { pos: b2t(-8.90, 0.50, 2.95), color: 0xffd2a4, base: 9.5, dist: 11.0, shadow: true },
+    { pos: b2t(-8.90, 0.50, 2.35), color: 0xdbeaff, base: 2.6, dist: 4.5, shadow: false }, // Cool highlight on Chrome Visor
+
     // Sunken Courtyard Pool Caustic Bounce & Rear Portal
-    { pos: b2t(0.0, 14.2, -2.6), color: 0x45d8f0, base: 11, dist: 14 },
-    { pos: b2t(0.0, 19.9, -2.6), color: 0x45d8f0, base: 13, dist: 15 },
-    { pos: b2t(0.0, 25.6, -2.6), color: 0x45d8f0, base: 11, dist: 14 },
-    { pos: b2t(0.0, 10.2, -1.2), color: 0xffc67d, base: 11, dist: 14 },
+    { pos: b2t(0.0, 13.6, -2.5), color: 0x38cde6, base: 9.5, dist: 12, shadow: false },
+    { pos: b2t(0.0, 19.9, -2.5), color: 0x38cde6, base: 11.0, dist: 13, shadow: false },
+    { pos: b2t(0.0, 26.2, -2.5), color: 0x38cde6, base: 9.5, dist: 12, shadow: false },
+    { pos: b2t(0.0, 10.2, -1.2), color: 0xffa860, base: 10.0, dist: 13, shadow: false },
   ];
 
   for (const s of specs) {
-    const light = new THREE.PointLight(s.color, s.base, s.dist, 1.55);
+    const light = new THREE.PointLight(s.color, s.base, s.dist, 2.0);
     light.position.copy(s.pos);
+    if (s.shadow) {
+      light.castShadow = true;
+      light.shadow.mapSize.set(512, 512);
+      light.shadow.bias = -0.0022;
+      light.shadow.normalBias = 0.025;
+      light.shadow.radius = 3.0;
+    }
     scene.add(light);
     const entry = { light, base: s.base };
     practicalLights.push(entry);
@@ -385,7 +461,7 @@ function createWaterMaterial(jetPositions) {
   const uniforms = {
     uTime: { value: 0 },
     uSunDir: { value: new THREE.Vector3(0.5, 0.4, 0.7).normalize() },
-    uSkyColor: { value: new THREE.Color(0x9ec0e8) },
+    uSkyColor: { value: new THREE.Color(0x1c283d) },
     uDeepColor: { value: new THREE.Color(0x0b5870) },
     uShallowColor: { value: new THREE.Color(0x289bb3) },
     uJets: { value: jets },
@@ -407,12 +483,10 @@ function createWaterMaterial(jetPositions) {
       void main() {
         vec4 wp = modelMatrix * vec4(position, 1.0);
         float w = 0.0;
-        // Wind capillary waves
         w += sin(wp.x * 2.1 + uTime * 2.2) * 0.014;
         w += cos(wp.z * 2.5 - uTime * 1.9) * 0.012;
         w += sin((wp.x + wp.z) * 4.2 + uTime * 3.1) * 0.006;
 
-        // Concentric fountain splash ripples
         if (uFountainsOn > 0.5) {
           for (int i = 0; i < 3; i++) {
             float d = length(wp.xz - uJets[i].xz);
@@ -453,7 +527,6 @@ function createWaterMaterial(jetPositions) {
 
       void main() {
         vec2 uv = vWorldPos.xz;
-        // Analytical high-frequency micro-ripple normal
         float n1 = noise(uv * 3.8 + vec2(uTime * 0.45, -uTime * 0.32));
         float n2 = noise(uv * 8.5 + vec2(-uTime * 0.62, uTime * 0.51));
         float nx = (n1 - 0.5) * 0.24 + (n2 - 0.5) * 0.14;
@@ -467,7 +540,6 @@ function createWaterMaterial(jetPositions) {
             float ring = cos(d * 11.0 - uTime * 8.2) * exp(-d * 0.65);
             nx += (dv.x / d) * ring * 0.26;
             nz += (dv.y / d) * ring * 0.26;
-            // Aerated white splash ring around jet base
             foam += smoothstep(0.95, 0.12, d) * (0.55 + 0.45 * n2);
           }
         }
@@ -477,22 +549,20 @@ function createWaterMaterial(jetPositions) {
         float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.6);
         fresnel = clamp(0.14 + 0.86 * fresnel, 0.0, 1.0);
 
-        // Animated underwater caustics shimmer
         float c1 = abs(sin((uv.x * 2.4 + n1 * 2.2) + uTime * 0.9));
         float c2 = abs(cos((uv.y * 2.6 + n2 * 2.0) - uTime * 0.7));
-        float caustic = pow(1.0 - min(c1, c2), 5.0) * 0.35;
+        float caustic = pow(1.0 - min(c1, c2), 5.0) * 0.32;
 
-        vec3 waterCol = mix(uDeepColor, uShallowColor, 0.45 + vWaveH * 8.0) + vec3(0.28, 0.78, 0.88) * caustic;
-        vec3 reflCol = mix(uSkyColor * 0.85, vec3(1.0, 0.96, 0.88), 0.22);
+        vec3 waterCol = mix(uDeepColor, uShallowColor, 0.45 + vWaveH * 8.0) + vec3(0.24, 0.72, 0.84) * caustic;
+        vec3 reflCol = mix(uSkyColor * 0.95, vec3(0.92, 0.88, 0.80), 0.18);
 
-        // Crisp sun specular sparkle
         vec3 H = normalize(uSunDir + V);
-        float spec = pow(max(dot(N, H), 0.0), 190.0) * 2.6;
+        float spec = pow(max(dot(N, H), 0.0), 190.0) * 1.8;
 
-        vec3 col = mix(waterCol, reflCol, fresnel) + vec3(1.0, 0.94, 0.82) * spec;
-        col = mix(col, vec3(0.95, 0.98, 1.0), clamp(foam * 0.82, 0.0, 0.92));
+        vec3 col = mix(waterCol, reflCol, fresnel) + vec3(1.0, 0.92, 0.80) * spec;
+        col = mix(col, vec3(0.90, 0.95, 0.98), clamp(foam * 0.78, 0.0, 0.88));
 
-        float alpha = clamp(0.76 + fresnel * 0.2 + foam * 0.25, 0.76, 0.96);
+        float alpha = clamp(0.76 + fresnel * 0.2 + foam * 0.22, 0.76, 0.95);
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -513,7 +583,6 @@ function buildWaterAndFountains(manifest) {
       mesh.position.copy(b2t(0.5 * (p.x0 + p.x1), 0.5 * (p.y0 + p.y1), p.z));
       scene.add(mesh);
     } else if (p.shape === 'cruciform') {
-      // Build exact cruciform shape subdivided on a fine grid for smooth ripples
       const mat = createWaterMaterial(courtJets);
       for (const [idx, r] of p.rects.entries()) {
         const w = r[1] - r[0];
@@ -521,14 +590,13 @@ function buildWaterAndFountains(manifest) {
         const geo = new THREE.PlaneGeometry(w, d, 42, 72);
         geo.rotateX(-Math.PI / 2);
         const mesh = new THREE.Mesh(geo, mat);
-        // Tiny 2mm vertical offset on cross arm to prevent z-fighting
         mesh.position.copy(b2t(0.5 * (r[0] + r[1]), 0.5 * (r[2] + r[3]), p.z + idx * 0.002));
         scene.add(mesh);
       }
     }
   }
 
-  // Build GPU-accelerated Newtonian g=9.81 m/s^2 ballistic droplet fountains!
+  // GPU-accelerated Newtonian g=9.81 m/s^2 ballistic droplet fountains
   const dropGeo = new THREE.BufferGeometry();
   const positions = [];
   const seeds = [];
@@ -579,12 +647,11 @@ function buildWaterAndFountains(manifest) {
         p.z += sin(angle) * rVel * t;
         p.y += v0 * t - 0.5 * 9.81 * t * t;
 
-        // Slight misty expansion near apex
         float life = t / flightT;
-        vAlpha = smoothstep(0.0, 0.06, life) * smoothstep(1.0, 0.86, life) * (0.45 + 0.35 * (1.0 - life));
+        vAlpha = smoothstep(0.0, 0.06, life) * smoothstep(1.0, 0.86, life) * (0.42 + 0.30 * (1.0 - life));
 
         vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = clamp((38.0 * uPixelRatio) / max(-mvPos.z, 1.5), 1.8, 11.0);
+        gl_PointSize = clamp((34.0 * uPixelRatio) / max(-mvPos.z, 1.5), 1.6, 9.5);
         gl_Position = projectionMatrix * mvPos;
       }
     `,
@@ -594,7 +661,7 @@ function buildWaterAndFountains(manifest) {
         float d = length(gl_PointCoord - vec2(0.5));
         if (d > 0.5) discard;
         float soft = smoothstep(0.5, 0.08, d);
-        gl_FragColor = vec4(0.92, 0.97, 1.0, soft * vAlpha * 0.72);
+        gl_FragColor = vec4(0.88, 0.94, 0.99, soft * vAlpha * 0.65);
       }
     `,
   });
@@ -609,8 +676,6 @@ function buildWaterAndFountains(manifest) {
 // GPU-Instanced Photoreal SpeedTree-Style Botanical Trees, Boxwoods & Grass
 // ============================================================================
 function createBotanicalBoughGeometry(w, h) {
-  // 4 organically angled & slightly arched foliage cards with spherical-outward
-  // normals (Unreal Engine / SpeedTree shading technique — zero harsh flat planes!)
   const cards = [
     { rx: 0.18, ry: 0.0, rz: 0.12, ox: 0.0, oy: 0.0, oz: 0.0 },
     { rx: -0.22, ry: Math.PI * 0.36, rz: -0.15, ox: 0.08, oy: 0.05, oz: -0.05 },
@@ -631,7 +696,6 @@ function createBotanicalBoughGeometry(w, h) {
 
   for (const c of cards) {
     const g = new THREE.PlaneGeometry(w, h, 2, 2);
-    // Gentle organic cup/arch so cards never look paper-flat
     const gp = g.attributes.position;
     for (let i = 0; i < gp.count; i++) {
       const px = gp.getX(i);
@@ -648,15 +712,12 @@ function createBotanicalBoughGeometry(w, h) {
     for (let i = 0; i < gp.count; i++) {
       v.set(gp.getX(i), gp.getY(i), gp.getZ(i)).applyMatrix4(mat);
       pos.push(v.x, v.y, v.z);
-      // Spherical-outward foliage normal (biased slightly upward for realistic sky bounce)
       n.copy(v).add(new THREE.Vector3(0, h * 0.38, 0)).normalize();
       norm.push(n.x, n.y, n.z);
       uvs.push(gu.getX(i), gu.getY(i));
     }
     const gi = g.index;
-    for (let i = 0; i < gi.count; i++) {
-      idx.push(gi.getX(i) + offset);
-    }
+    for (let i = 0; i < gi.count; i++) idx.push(gi.getX(i) + offset);
     offset += gp.count;
   }
 
@@ -680,7 +741,6 @@ function createCrossedLeafGeometry(w, h) {
   let offset = 0;
   for (const g of geos) {
     const p = g.attributes.position;
-    const n = g.attributes.normal;
     const u = g.attributes.uv;
     for (let i = 0; i < p.count; i++) {
       pos.push(p.getX(i), p.getY(i), p.getZ(i));
@@ -700,7 +760,6 @@ function createCrossedLeafGeometry(w, h) {
 }
 
 function makePhotorealOakBoughTexture() {
-  // 512x512 high-detail botanical deciduous oak bough atlas (~72 layered lobed leaves + woody twigs)
   const S = 512;
   const c = document.createElement('canvas');
   c.width = S;
@@ -708,14 +767,12 @@ function makePhotorealOakBoughTexture() {
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, S, S);
 
-  // Deterministic PRNG for crisp repeatable foliage
   let seed = 1337;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
 
-  // 1. Draw woody branching twig skeleton
   ctx.strokeStyle = '#3b2b1d';
   ctx.lineCap = 'round';
   const twigs = [
@@ -736,7 +793,6 @@ function makePhotorealOakBoughTexture() {
     ctx.stroke();
   }
 
-  // Helper to paint one realistic lobed deciduous leaf with central vein & tonal shading
   function drawLeaf(x, y, len, wid, ang, tone) {
     ctx.save();
     ctx.translate(x, y);
@@ -753,18 +809,15 @@ function makePhotorealOakBoughTexture() {
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(0, len * 0.52);
-    // Lobed organic leaf margin (right side)
     ctx.bezierCurveTo(wid * 0.65, len * 0.34, wid * 0.95, len * 0.10, wid * 0.62, -len * 0.04);
     ctx.bezierCurveTo(wid * 1.02, -len * 0.16, wid * 0.72, -len * 0.38, wid * 0.28, -len * 0.42);
     ctx.quadraticCurveTo(wid * 0.14, -len * 0.52, 0, -len * 0.56);
-    // Left side mirrored with slight organic asymmetry
     ctx.quadraticCurveTo(-wid * 0.14, -len * 0.52, -wid * 0.30, -len * 0.40);
     ctx.bezierCurveTo(-wid * 0.76, -len * 0.36, -wid * 1.00, -len * 0.14, -wid * 0.60, -len * 0.02);
     ctx.bezierCurveTo(-wid * 0.92, len * 0.12, -wid * 0.62, len * 0.34, 0, len * 0.52);
     ctx.closePath();
     ctx.fill();
 
-    // Subtle dark edge AO + central midrib vein
     ctx.strokeStyle = 'rgba(20, 32, 10, 0.35)';
     ctx.lineWidth = 1.2;
     ctx.stroke();
@@ -779,29 +832,20 @@ function makePhotorealOakBoughTexture() {
     ctx.restore();
   }
 
-  // 2. Back shadow leaf layer (deep forest green)
   for (let i = 0; i < 34; i++) {
     const a = rand() * Math.PI * 2;
     const rad = Math.pow(rand(), 0.62) * 185;
-    const lx = 256 + Math.cos(a) * rad;
-    const ly = 252 + Math.sin(a) * rad * 0.94;
-    drawLeaf(lx, ly, 62 + rand() * 36, 26 + rand() * 14, a + (rand() - 0.5) * 1.3, 0.08 + rand() * 0.32);
+    drawLeaf(256 + Math.cos(a) * rad, 252 + Math.sin(a) * rad * 0.94, 62 + rand() * 36, 26 + rand() * 14, a + (rand() - 0.5) * 1.3, 0.08 + rand() * 0.32);
   }
-  // 3. Mid-canopy chlorophyll leaf layer
   for (let i = 0; i < 36; i++) {
     const a = rand() * Math.PI * 2;
     const rad = Math.pow(rand(), 0.58) * 198;
-    const lx = 256 + Math.cos(a) * rad;
-    const ly = 248 + Math.sin(a) * rad * 0.92;
-    drawLeaf(lx, ly, 58 + rand() * 34, 24 + rand() * 13, a + (rand() - 0.5) * 1.2, 0.35 + rand() * 0.40);
+    drawLeaf(256 + Math.cos(a) * rad, 248 + Math.sin(a) * rad * 0.92, 58 + rand() * 34, 24 + rand() * 13, a + (rand() - 0.5) * 1.2, 0.35 + rand() * 0.40);
   }
-  // 4. Sunlit outer tip leaves (warm golden-olive highlights)
   for (let i = 0; i < 20; i++) {
     const a = rand() * Math.PI * 2;
     const rad = Math.pow(rand(), 0.55) * 175;
-    const lx = 256 + Math.cos(a) * rad;
-    const ly = 236 + Math.sin(a) * rad * 0.88;
-    drawLeaf(lx, ly, 52 + rand() * 28, 22 + rand() * 11, a + (rand() - 0.5) * 1.1, 0.68 + rand() * 0.32);
+    drawLeaf(256 + Math.cos(a) * rad, 236 + Math.sin(a) * rad * 0.88, 52 + rand() * 28, 22 + rand() * 11, a + (rand() - 0.5) * 1.1, 0.68 + rand() * 0.32);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -826,11 +870,9 @@ function makeBoxwoodSprigTexture() {
   for (let i = 0; i < 90; i++) {
     const a = rand() * Math.PI * 2;
     const rad = Math.pow(rand(), 0.6) * 102;
-    const x = 128 + Math.cos(a) * rad;
-    const y = 128 + Math.sin(a) * rad;
     const t = rand();
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(128 + Math.cos(a) * rad, 128 + Math.sin(a) * rad);
     ctx.rotate(rand() * Math.PI * 2);
     ctx.fillStyle = `rgb(${Math.round(36 + t * 44)}, ${Math.round(68 + t * 56)}, ${Math.round(18 + t * 20)})`;
     ctx.beginPath();
@@ -900,7 +942,7 @@ function buildBotanicalFoliage(manifest) {
   const boughMat = new THREE.MeshStandardMaterial({
     map: oakTex,
     alphaTest: 0.42,
-    roughness: 0.72,
+    roughness: 0.78,
     metalness: 0.0,
     side: THREE.DoubleSide,
   });
@@ -912,7 +954,6 @@ function buildBotanicalFoliage(manifest) {
     alphaTest: 0.42,
   });
 
-  // Deterministic PRNG so trees look sculpted & consistent
   let seed = 4242;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
@@ -932,14 +973,13 @@ function buildBotanicalFoliage(manifest) {
     const minY = tc.min_z ?? (tc.center[2] - tc.size[2] * 0.5);
     const maxY = tc.max_z ?? (tc.center[2] + tc.size[2] * 0.5);
     const hSpan = Math.max(2.0, maxY - minY);
-    const treeWarmShift = (rand() - 0.5) * 0.16; // Natural species/age color diversity per tree!
+    const treeWarmShift = (rand() - 0.5) * 0.16;
     const targetList = tc.far ? farClusters : heroClusters;
 
     for (const lobe of lobes) {
       const [bx, by, bz, rxy, rz] = lobe;
       const lobeCenter = b2t(bx, by, bz);
 
-      // A. Dense inner shadow heart at each branch tip (eliminates gaps, creates deep canopy volume!)
       const nCore = tc.far ? 2 : 3;
       for (let k = 0; k < nCore; k++) {
         const jx = (rand() - 0.5) * rxy * 0.55;
@@ -956,7 +996,6 @@ function buildBotanicalFoliage(manifest) {
         });
       }
 
-      // B. Outer feathered sunlit branch-tip leaf clusters
       const nOuter = tc.far ? 4 : 7;
       for (let k = 0; k < nOuter; k++) {
         const u = rand();
@@ -970,7 +1009,6 @@ function buildBotanicalFoliage(manifest) {
 
         const ly = lobeCenter.y + oy;
         const heightNorm = THREE.MathUtils.clamp((ly - minY) / hSpan, 0.0, 1.0);
-        // Realistic canopy ambient occlusion: deep shadowed underside -> rich sunlit golden-olive crown!
         const ao = 0.56 + 0.52 * Math.pow(heightNorm, 0.85) + (rand() - 0.5) * 0.14;
         const sc = (tc.far ? 1.50 : 1.05) * (0.72 + rand() * 0.58) * Math.max(0.72, rxy / 1.40);
 
@@ -996,11 +1034,7 @@ function buildBotanicalFoliage(manifest) {
     for (let i = 0; i < list.length; i++) {
       const t = list[i];
       dummy.position.set(t.x, t.y, t.z);
-      dummy.rotation.set(
-        (rand() - 0.5) * 0.9,
-        rand() * Math.PI * 2,
-        (rand() - 0.5) * 0.9
-      );
+      dummy.rotation.set((rand() - 0.5) * 0.9, rand() * Math.PI * 2, (rand() - 0.5) * 0.9);
       dummy.scale.set(
         t.sc * (0.88 + rand() * 0.24),
         t.sc * (0.82 + rand() * 0.28),
@@ -1009,9 +1043,9 @@ function buildBotanicalFoliage(manifest) {
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
       col.setRGB(
-        THREE.MathUtils.clamp(t.ao * (0.94 + t.warm), 0.25, 1.25),
-        THREE.MathUtils.clamp(t.ao * (1.00 + t.warm * 0.4), 0.30, 1.25),
-        THREE.MathUtils.clamp(t.ao * (0.76 - t.warm * 0.25), 0.20, 1.05)
+        THREE.MathUtils.clamp(t.ao * (0.94 + t.warm), 0.25, 1.15),
+        THREE.MathUtils.clamp(t.ao * (1.00 + t.warm * 0.4), 0.30, 1.15),
+        THREE.MathUtils.clamp(t.ao * (0.76 - t.warm * 0.25), 0.20, 0.98)
       );
       inst.setColorAt(i, col);
     }
@@ -1020,17 +1054,16 @@ function buildBotanicalFoliage(manifest) {
     scene.add(inst);
   }
 
-  // Hero trees cast real dappled alpha-tested leaf shadows; distant woodland skips shadow pass for 60 FPS!
   spawnTreeInstMesh(heroClusters, true);
   spawnTreeInstMesh(farClusters, false);
 
-  // 2. Boxwood Hedges: fine manicured micro-leaf sprigs along hedge tops & edges
+  // Boxwood Hedges micro-leaf sprigs
   const boxTex = makeBoxwoodSprigTexture();
   const boxGeo = createCrossedLeafGeometry(0.36, 0.34);
   const boxMat = new THREE.MeshStandardMaterial({
     map: boxTex,
     alphaTest: 0.38,
-    roughness: 0.78,
+    roughness: 0.80,
     side: THREE.DoubleSide,
   });
   const boxPts = [];
@@ -1067,14 +1100,14 @@ function buildBotanicalFoliage(manifest) {
     scene.add(bInst);
   }
 
-  // 3. Real 3D Meadow Grass Clumps across foreground estate lawns
+  // Real 3D Meadow Grass Clumps
   const grassTex = makeGrassBladeTexture();
   const grassGeo = createCrossedLeafGeometry(0.42, 0.32);
   grassGeo.translate(0, 0.14, 0);
   const grassMat = new THREE.MeshStandardMaterial({
     map: grassTex,
     alphaTest: 0.35,
-    roughness: 0.74,
+    roughness: 0.78,
     side: THREE.DoubleSide,
   });
   attachWindSway(grassMat, 0.06, 2.2);
@@ -1108,13 +1141,13 @@ function buildBotanicalFoliage(manifest) {
 }
 
 // ============================================================================
-// Load Draco-Compressed Estate GLB + Scene Manifest
+// Load Draco-Compressed Estate GLB + Albedo Cap + Wood UV Calibration
 // ============================================================================
 async function loadEstate() {
   const progressFill = document.getElementById('progress-fill');
   const progressLabel = document.getElementById('progress-label');
 
-  const CACHE_BUST = 'v=4';
+  const CACHE_BUST = 'v=5';
   const manifestRes = await fetch(`./assets/scene_manifest.json?${CACHE_BUST}`);
   const manifest = await manifestRes.json();
 
@@ -1129,45 +1162,124 @@ async function loadEstate() {
       `./assets/the_house.glb?${CACHE_BUST}`,
       (gltf) => {
         const root = gltf.scene;
+        const calibratedMats = new Set();
+
         root.traverse((obj) => {
           if (obj.name === 'MainDoor_Pivot_L') doorPivotL = obj;
           if (obj.name === 'MainDoor_Pivot_R') doorPivotR = obj;
-          // Safety guard: never display any raw canopy emitter mesh if present
+          if (obj.name === 'Innovation_Visor_Pivot') {
+            visorPivot = obj;
+            visorBaseY = obj.position.y;
+          }
           if (obj.name.startsWith('Tree_') && obj.name.includes('Canopy')) {
             obj.visible = false;
             return;
           }
 
-          if (obj.isMesh) {
+          if (obj.isMesh && obj.material) {
             const mat = obj.material;
-            const mName = mat?.name || '';
+            const mName = mat.name || '';
             const isGlass = mName.includes('Glass');
             const isGlow = mName.includes('Lantern_Glow') || mName.includes('Fire_Ember');
             const isScreen = mName.includes('Investor_Display') || mName.includes('Innovation_Board');
+            const isFloorLampShade = obj.name.includes('FloorLamp_Shade');
 
-            obj.castShadow = !isGlass && !obj.name.startsWith('Ground_') && !obj.name.includes('Driveway');
+            obj.castShadow = !isGlass && !isGlow && !obj.name.startsWith('Ground_') && !obj.name.includes('Driveway') && !obj.name.includes('Floor');
             obj.receiveShadow = !isGlow;
 
-            if (isGlass && mat) {
+            // Lampshades: warm translucent linen glow WITHOUT triggering HDR bloom!
+            if (isFloorLampShade) {
+              const shadeMat = mat.clone();
+              shadeMat.toneMapped = true;
+              shadeMat.color.setHex(0xdfd3be);
+              shadeMat.emissive.setHex(0xffb56e);
+              shadeMat.emissiveIntensity = 0.65;
+              shadeMat.roughness = 0.85;
+              obj.material = shadeMat;
+              return;
+            }
+
+            // Properly tile walnut wood textures proportionally to each mesh's physical size
+            if (mName.includes('Walnut_Wood') && mat.map) {
+              const wMat = mat.clone();
+              wMat.color.setHex(0xd4c8bc);
+              wMat.roughness = 0.36;
+              wMat.envMapIntensity = 0.45;
+              obj.geometry.computeBoundingBox();
+              const bb = obj.geometry.boundingBox;
+              const sz = new THREE.Vector3();
+              bb.getSize(sz);
+              const spanMax = Math.max(sz.x, sz.y, sz.z, 1.0);
+              const rep = THREE.MathUtils.clamp(spanMax / 2.6, 1.0, 3.2);
+              const cloneTex = (t) => {
+                const ct = t.clone();
+                ct.wrapS = THREE.RepeatWrapping;
+                ct.wrapT = THREE.RepeatWrapping;
+                ct.repeat.set(rep, rep);
+                ct.needsUpdate = true;
+                return ct;
+              };
+              wMat.map = cloneTex(mat.map);
+              if (mat.normalMap) wMat.normalMap = cloneTex(mat.normalMap);
+              obj.material = wMat;
+              return;
+            }
+
+            if (calibratedMats.has(mat)) return;
+            calibratedMats.add(mat);
+
+            // 1. Glass: realistic reflections without over-glare
+            if (isGlass) {
               mat.transparent = true;
-              mat.opacity = mName.includes('Balustrade') ? 0.42 : 0.30;
-              mat.roughness = 0.05;
+              mat.opacity = mName.includes('Balustrade') ? 0.42 : 0.32;
+              mat.roughness = 0.06;
               mat.metalness = 0.15;
-              mat.envMapIntensity = 1.65;
+              mat.envMapIntensity = 1.35;
               mat.depthWrite = false;
             }
-            if (isGlow && mat) {
-              mat.emissiveIntensity = mName.includes('Fire') ? 3.2 : 2.6;
+            // 2. TRUE HDR LIGHT EMITTERS ONLY: toneMapped = false, emissiveIntensity 1.6-2.2 (>1.15 bloom threshold)
+            else if (isGlow) {
+              mat.toneMapped = false;
+              mat.emissiveIntensity = mName.includes('Fire') ? 2.2 : 1.75;
             }
-            if (isScreen && mat) {
-              mat.emissiveIntensity = mName.includes('Investor') ? 1.10 : 0.14;
-              mat.roughness = 0.62;
-              mat.metalness = 0.0;
+            // 3. PRESENTATION SCREENS: crisp high-contrast dark obsidian glass, STRICTLY ZERO BLOOM!
+            else if (isScreen) {
+              mat.toneMapped = true;
+              mat.color.setHex(0xe8e8e8);
+              mat.emissiveIntensity = mName.includes('Investor') ? 0.88 : 0.92;
+              mat.roughness = 0.65;
+              mat.metalness = 0.05;
+              mat.envMapIntensity = 0.22;
             }
-            if (mName.includes('Tree_Foliage') && mat) {
-              // Subtle dark inner canopy core beneath 3D instanced leaves
-              mat.color.setHex(0x2d471d);
-              mat.roughness = 0.92;
+            // 4. CAP BRIGHT LIMESTONE / PLASTER / PAVER ALBEDOS (#c8c4bc–#d4d0c8) & RAISE WALL ROUGHNESS (0.78-0.84)
+            else if (mName.includes('Limestone') || mName.includes('Terrace_Paver')) {
+              mat.color.setHex(0xcbc7bf);
+              mat.roughness = Math.max(mat.roughness || 0.75, 0.82);
+              mat.envMapIntensity = 0.32;
+            }
+            // 5. CALACATTA MARBLE FLOORS: cap albedo to #c8c4bc, refined satin roughness 0.24
+            else if (mName.includes('Marble_Floor')) {
+              mat.color.setHex(0xc8c4bc);
+              mat.roughness = 0.24;
+              mat.envMapIntensity = 0.42;
+            }
+            // 6. NERO MARQUINA MARBLE: rich glossy black obsidian vein contrast
+            else if (mName.includes('Nero_Marble')) {
+              mat.roughness = 0.18;
+              mat.envMapIntensity = 0.65;
+            }
+            // 7. CREAM LINEN SOFA / DRAPES: cap albedo below pure white so it never clips
+            else if (mName.includes('Linen_Cream')) {
+              mat.color.setHex(0xc6c1b7);
+              mat.roughness = 0.88;
+              mat.envMapIntensity = 0.20;
+            }
+            // 8. LIQUID MIRROR CHROME BIOMETRIC CROWN VISOR
+            else if (mName.includes('Chrome_Liquid')) {
+              mat.color.setHex(0xe8eef8);
+              mat.metalness = 1.0;
+              mat.roughness = 0.06;
+              mat.envMapIntensity = 1.85;
             }
           }
         });
@@ -1176,7 +1288,7 @@ async function loadEstate() {
         setupArchitecturalLights();
         buildWaterAndFountains(manifest);
         buildBotanicalFoliage(manifest);
-        applyMood('golden');
+        applyMood('twilight');
 
         progressFill.style.width = '100%';
         progressLabel.textContent = 'Sanctuary ready.';
@@ -1198,8 +1310,17 @@ async function loadEstate() {
 }
 
 // ============================================================================
-// Smooth Camera Transitions, Walk Mode & Guided Tour
+// Smooth Camera Transitions, Scripted Entry Glide, Walk Mode, Tour & WebXR
 // ============================================================================
+function showToast(msg, ms = 3600) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(showToast._tid);
+  showToast._tid = setTimeout(() => el.classList.add('hidden'), ms);
+}
+
 function updateZoneUI(zoneKey) {
   const z = ZONES[zoneKey];
   if (!z) return;
@@ -1217,6 +1338,7 @@ function updateZoneUI(zoneKey) {
 function goToZone(zoneKey, duration = 1.55) {
   const z = ZONES[zoneKey];
   if (!z) return;
+  state.entryQueue = [];
   updateZoneUI(zoneKey);
 
   if (state.mode === 'tour') {
@@ -1242,9 +1364,38 @@ function goToZone(zoneKey, duration = 1.55) {
   };
 }
 
+function startScriptedEntryGlide() {
+  state.entryQueue = ENTRY_GLIDE.map((step) => ({
+    pos: step.pos.clone(),
+    target: step.target.clone(),
+    zone: step.zone,
+    dur: step.dur,
+  }));
+  advanceEntryQueue();
+}
+
+function advanceEntryQueue() {
+  if (!state.entryQueue.length) {
+    state.transition = null;
+    return;
+  }
+  const nxt = state.entryQueue.shift();
+  updateZoneUI(nxt.zone);
+  state.transition = {
+    t: 0,
+    dur: nxt.dur,
+    startPos: camera.position.clone(),
+    endPos: nxt.pos,
+    startTarget: controls.target.clone(),
+    endTarget: nxt.target,
+    isEntryStep: true,
+  };
+}
+
 function setMode(mode) {
   state.mode = mode;
   state.transition = null;
+  state.entryQueue = [];
 
   document.querySelectorAll('[data-mode]').forEach((b) => {
     b.classList.toggle('active', b.dataset.mode === mode);
@@ -1259,13 +1410,11 @@ function setMode(mode) {
     walkBar.classList.remove('hidden');
     if (isTouch) touchPad.classList.remove('hidden');
 
-    // Initialize first-person orientation from current camera look direction
     const dir = new THREE.Vector3();
     camera.getWorldDirection(dir);
     state.walk.yaw = Math.atan2(-dir.x, -dir.z);
     state.walk.pitch = THREE.MathUtils.clamp(Math.asin(dir.y), -1.1, 1.1);
 
-    // If camera is high in aerial orbit, drop cleanly into the current zone's walk position
     if (camera.position.y > 10.5 || camera.position.length() > 62) {
       const z = ZONES[state.zone] || ZONES.porte;
       camera.position.copy(z.walkPos);
@@ -1273,7 +1422,6 @@ function setMode(mode) {
       state.walk.yaw = z.walkYaw;
       state.walk.pitch = -0.02;
     } else {
-      // Snap floor elevation to closest architectural level
       const cy = camera.position.y;
       if (cy < -1.0) state.walk.floorZ = -3.8;
       else if (cy > 3.6) state.walk.floorZ = 4.65;
@@ -1295,7 +1443,6 @@ function setMode(mode) {
     controls.enabled = true;
     walkBar.classList.add('hidden');
     touchPad.classList.add('hidden');
-    // Put orbit target 8m ahead of current view so orbit feels seamless
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
     controls.target.copy(camera.position).addScaledVector(forward, 8.0);
@@ -1326,14 +1473,49 @@ function toggleFountains(forceState) {
   for (const u of waterUniformsList) u.uFountainsOn.value = state.fountainsOn ? 1.0 : 0.0;
 }
 
+// WebXR Spatial Bridge (instant headset immersion on Vision Pro / Quest / PCVR)
+let currentXRSession = null;
+async function toggleWebXR() {
+  const btn = document.getElementById('btn-vr');
+  if (currentXRSession) {
+    await currentXRSession.end();
+    return;
+  }
+  if (!('xr' in navigator)) {
+    showToast('WebXR Ready — Open this URL in Apple Vision Pro, Meta Quest, or a WebXR headset to enter VR.');
+    return;
+  }
+  try {
+    const supported = await navigator.xr.isSessionSupported('immersive-vr');
+    if (!supported) {
+      showToast('WebXR Enabled — Connect a VR headset or open on Quest / Vision Pro to enter immersive scale.');
+      return;
+    }
+    const session = await navigator.xr.requestSession('immersive-vr', {
+      optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'],
+    });
+    currentXRSession = session;
+    btn.classList.add('active');
+    btn.textContent = 'Exit VR';
+    session.addEventListener('end', () => {
+      currentXRSession = null;
+      btn.classList.remove('active');
+      btn.textContent = 'Enter VR';
+    });
+    await renderer.xr.setSession(session);
+  } catch (err) {
+    showToast(`WebXR session unavailable: ${err.message}`);
+  }
+}
+
 // ============================================================================
-// Input Listeners (Mouse Look in Walk Mode, Keyboard, UI Buttons)
+// Input Listeners
 // ============================================================================
 function wireInteractions() {
   const dom = renderer.domElement;
 
-  // Interrupt Guided Tour immediately on manual user interaction
   dom.addEventListener('pointerdown', (e) => {
+    state.entryQueue = [];
     if (state.mode === 'tour') {
       setMode('orbit');
       return;
@@ -1362,7 +1544,6 @@ function wireInteractions() {
     state.walk.dragging = false;
   });
 
-  // Keyboard shortcuts & WASD walking
   const zoneKeys = ['gates', 'porte', 'mainhall', 'lounge', 'investor', 'innovation', 'courtyard', 'aerial'];
   window.addEventListener('keydown', (e) => {
     if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
@@ -1383,7 +1564,7 @@ function wireInteractions() {
     } else if (k === 'f') {
       toggleFountains();
     } else if (k === 'l') {
-      const order = ['golden', 'twilight', 'daylight'];
+      const order = ['twilight', 'golden', 'daylight'];
       applyMood(order[(order.indexOf(state.mood) + 1) % order.length]);
     }
   });
@@ -1392,32 +1573,34 @@ function wireInteractions() {
     state.walk.keys.delete(e.key.toLowerCase());
   });
 
-  // Access Gate Form
+  // Founding Access Key Unlock -> opens bronze doors & glides from Estate Gates through Porte-Cochère into Main Hall!
   document.getElementById('gate-form').addEventListener('submit', (e) => {
     e.preventDefault();
+    const code = (document.getElementById('pass-code').value || '').trim();
+    if (code.length < 4) {
+      showToast('Enter your 6-digit Founding Access Key (demo pass: 202601).');
+      return;
+    }
     state.entered = true;
     document.getElementById('access-gate').classList.add('hidden');
     document.getElementById('hud').classList.remove('hidden');
     toggleDoors(true);
-    goToZone('porte', 2.2);
+    startScriptedEntryGlide();
   });
 
-  // Mode buttons
   document.querySelectorAll('[data-mode]').forEach((btn) => {
     btn.addEventListener('click', () => setMode(btn.dataset.mode));
   });
+  document.getElementById('btn-vr')?.addEventListener('click', () => toggleWebXR());
 
-  // Mood buttons
   document.querySelectorAll('[data-mood]').forEach((btn) => {
     btn.addEventListener('click', () => applyMood(btn.dataset.mood));
   });
 
-  // Zone dock buttons
   document.querySelectorAll('.dock-btn').forEach((btn) => {
     btn.addEventListener('click', () => goToZone(btn.dataset.zone));
   });
 
-  // Floor height pills in walk mode
   document.querySelectorAll('.floor-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.walk.floorZ = parseFloat(btn.dataset.elevation);
@@ -1426,7 +1609,6 @@ function wireInteractions() {
     });
   });
 
-  // Touch D-Pad
   document.querySelectorAll('#touch-pad button').forEach((btn) => {
     const dir = btn.dataset.dir;
     btn.addEventListener('pointerdown', (e) => {
@@ -1437,7 +1619,6 @@ function wireInteractions() {
     btn.addEventListener('pointerleave', () => state.walk.touch.delete(dir));
   });
 
-  // Utility HUD buttons
   document.getElementById('btn-doors').addEventListener('click', () => toggleDoors());
   document.getElementById('btn-fountains').addEventListener('click', () => toggleFountains());
   document.getElementById('btn-card-toggle').addEventListener('click', () => {
@@ -1468,11 +1649,12 @@ function wireInteractions() {
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
     composer.setSize(window.innerWidth, window.innerHeight);
+    gtaoPass.setSize(window.innerWidth, window.innerHeight);
   });
 }
 
 // ============================================================================
-// Main Render & Physics Animation Loop (60 FPS)
+// Main Render & Physics Animation Loop (WebXR + Desktop 60 FPS)
 // ============================================================================
 const clock = new THREE.Clock();
 const eulerWalk = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -1481,7 +1663,6 @@ const forwardVec = new THREE.Vector3();
 const rightVec = new THREE.Vector3();
 
 function animate() {
-  requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
 
@@ -1492,77 +1673,98 @@ function animate() {
 
   // 2. Smoothly animate Bronze Entrance Doors (MainDoor_Pivot_L / R)
   const targetDoorAngle = state.doorsOpen ? THREE.MathUtils.degToRad(92) : 0.0;
-  state.doorAngle = THREE.MathUtils.lerp(state.doorAngle, targetDoorAngle, Math.min(1, dt * 3.2));
+  state.doorAngle = THREE.MathUtils.lerp(state.doorAngle, targetDoorAngle, Math.min(1, dt * 3.0));
   if (doorPivotL) doorPivotL.rotation.y = state.doorAngle;
   if (doorPivotR) doorPivotR.rotation.y = -state.doorAngle;
 
-  // 3. Flicker Fireplace Light realistically
+  // 3. Levitate & Rotate the Chrome Biometric Crown Visor above Innovation Suite Pedestal
+  if (visorPivot) {
+    visorPivot.rotation.y = elapsed * 0.55;
+    visorPivot.rotation.z = Math.sin(elapsed * 0.9) * 0.06;
+    visorPivot.position.y = visorBaseY + Math.sin(elapsed * 1.6) * 0.045;
+  }
+
+  // 4. Flicker Fireplace Light realistically
   if (fireplaceLight) {
-    const moodMult = (MOODS[state.mood] || MOODS.golden).practicalMult;
-    const flick = 1.0 + 0.18 * Math.sin(elapsed * 7.4) + 0.10 * Math.cos(elapsed * 13.2);
+    const moodMult = (MOODS[state.mood] || MOODS.twilight).practicalMult;
+    const flick = 1.0 + 0.16 * Math.sin(elapsed * 7.2) + 0.09 * Math.cos(elapsed * 12.8);
     fireplaceLight.light.intensity = fireplaceLight.base * moodMult * flick;
   }
 
-  // 4. Pre-Entry slow gentle cinematic sway outside Estate Gates
-  if (!state.entered) {
-    const swayX = Math.sin(elapsed * 0.22) * 4.5;
-    camera.position.set(swayX, 3.6 + Math.sin(elapsed * 0.35) * 0.2, 54.0);
-    camera.lookAt(ZONES.gates.target);
-  } else if (state.mode === 'orbit') {
-    if (state.transition) {
-      const tr = state.transition;
-      tr.t += dt / tr.dur;
-      const k = tr.t >= 1 ? 1 : 1 - Math.pow(1 - tr.t, 3); // Ease-out cubic
-      camera.position.lerpVectors(tr.startPos, tr.endPos, k);
-      controls.target.lerpVectors(tr.startTarget, tr.endTarget, k);
-      if (tr.t >= 1) state.transition = null;
+  // 5. Smooth Interior vs Exterior Ambient Fill Ratio (Fireside Intimacy!)
+  const indoors = isCameraIndoors(camera.position);
+  state.isInteriorCam = indoors;
+  const moodCfg = MOODS[state.mood] || MOODS.twilight;
+  const targetHemi = indoors ? moodCfg.hemiInterior : moodCfg.hemiIntensity;
+  const targetEnv = indoors ? moodCfg.envIndoor : moodCfg.envOutdoor;
+  hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, targetHemi, Math.min(1, dt * 3.5));
+  scene.environmentIntensity = THREE.MathUtils.lerp(scene.environmentIntensity, targetEnv, Math.min(1, dt * 3.5));
+
+  // 6. Camera Motion (skipped when inside WebXR headset)
+  if (!renderer.xr.isPresenting) {
+    if (!state.entered) {
+      const swayX = Math.sin(elapsed * 0.20) * 4.2;
+      camera.position.set(swayX, 3.6 + Math.sin(elapsed * 0.35) * 0.18, 54.0);
+      camera.lookAt(ZONES.gates.target);
+    } else if (state.mode === 'orbit') {
+      if (state.transition) {
+        const tr = state.transition;
+        tr.t += dt / tr.dur;
+        const k = tr.t >= 1 ? 1 : (tr.isEntryStep ? tr.t * tr.t * (3 - 2 * tr.t) : 1 - Math.pow(1 - tr.t, 3));
+        camera.position.lerpVectors(tr.startPos, tr.endPos, k);
+        controls.target.lerpVectors(tr.startTarget, tr.endTarget, k);
+        if (tr.t >= 1) {
+          if (state.entryQueue.length > 0) advanceEntryQueue();
+          else state.transition = null;
+        }
+      }
+      controls.update();
+    } else if (state.mode === 'walk') {
+      eulerWalk.set(state.walk.pitch, state.walk.yaw, 0);
+      camera.quaternion.setFromEuler(eulerWalk);
+
+      const k = state.walk.keys;
+      const tc = state.walk.touch;
+      const speed = (k.has('shift') ? 8.5 : 4.2) * dt;
+
+      forwardVec.set(-Math.sin(state.walk.yaw), 0, -Math.cos(state.walk.yaw));
+      rightVec.set(Math.cos(state.walk.yaw), 0, -Math.sin(state.walk.yaw));
+      moveVec.set(0, 0, 0);
+
+      if (k.has('w') || k.has('arrowup') || tc.has('forward')) moveVec.add(forwardVec);
+      if (k.has('s') || k.has('arrowdown') || tc.has('backward')) moveVec.sub(forwardVec);
+      if (k.has('d') || k.has('arrowright') || tc.has('right')) moveVec.add(rightVec);
+      if (k.has('a') || k.has('arrowleft') || tc.has('left')) moveVec.sub(rightVec);
+
+      if (moveVec.lengthSq() > 0) {
+        moveVec.normalize().multiplyScalar(speed);
+        camera.position.add(moveVec);
+      }
+      if (k.has('e')) state.walk.floorZ = Math.min(12.0, state.walk.floorZ + 3.2 * dt);
+      if (k.has('q')) state.walk.floorZ = Math.max(-3.8, state.walk.floorZ - 3.2 * dt);
+
+      camera.position.x = THREE.MathUtils.clamp(camera.position.x, -48, 48);
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z, -48, 64);
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, state.walk.floorZ + 1.72, Math.min(1, dt * 8));
+    } else if (state.mode === 'tour') {
+      const cur = TOUR_WAYPOINTS[state.tourIdx];
+      const nxt = TOUR_WAYPOINTS[(state.tourIdx + 1) % TOUR_WAYPOINTS.length];
+      state.tourT += dt / cur.dur;
+      if (state.tourT >= 1.0) {
+        state.tourT = 0;
+        state.tourIdx = (state.tourIdx + 1) % TOUR_WAYPOINTS.length;
+        updateZoneUI(TOUR_WAYPOINTS[state.tourIdx].zone);
+      } else {
+        const s = state.tourT * state.tourT * (3 - 2 * state.tourT);
+        camera.position.lerpVectors(cur.pos, nxt.pos, s);
+        controls.target.lerpVectors(cur.target, nxt.target, s);
+        camera.lookAt(controls.target);
+      }
     }
-    controls.update();
-  } else if (state.mode === 'walk') {
-    eulerWalk.set(state.walk.pitch, state.walk.yaw, 0);
-    camera.quaternion.setFromEuler(eulerWalk);
-
-    const k = state.walk.keys;
-    const tc = state.walk.touch;
-    const speed = (k.has('shift') ? 8.5 : 4.2) * dt;
-
-    forwardVec.set(-Math.sin(state.walk.yaw), 0, -Math.cos(state.walk.yaw));
-    rightVec.set(Math.cos(state.walk.yaw), 0, -Math.sin(state.walk.yaw));
-    moveVec.set(0, 0, 0);
-
-    if (k.has('w') || k.has('arrowup') || tc.has('forward')) moveVec.add(forwardVec);
-    if (k.has('s') || k.has('arrowdown') || tc.has('backward')) moveVec.sub(forwardVec);
-    if (k.has('d') || k.has('arrowright') || tc.has('right')) moveVec.add(rightVec);
-    if (k.has('a') || k.has('arrowleft') || tc.has('left')) moveVec.sub(rightVec);
-
-    if (moveVec.lengthSq() > 0) {
-      moveVec.normalize().multiplyScalar(speed);
-      camera.position.add(moveVec);
-    }
-    if (k.has('e')) state.walk.floorZ = Math.min(12.0, state.walk.floorZ + 3.2 * dt);
-    if (k.has('q')) state.walk.floorZ = Math.max(-3.8, state.walk.floorZ - 3.2 * dt);
-
-    // Keep within estate grounds
-    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -48, 48);
-    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -48, 64);
-    camera.position.y = THREE.MathUtils.lerp(camera.position.y, state.walk.floorZ + 1.72, Math.min(1, dt * 8));
-  } else if (state.mode === 'tour') {
-    const cur = TOUR_WAYPOINTS[state.tourIdx];
-    const nxt = TOUR_WAYPOINTS[(state.tourIdx + 1) % TOUR_WAYPOINTS.length];
-    state.tourT += dt / cur.dur;
-    if (state.tourT >= 1.0) {
-      state.tourT = 0;
-      state.tourIdx = (state.tourIdx + 1) % TOUR_WAYPOINTS.length;
-      updateZoneUI(TOUR_WAYPOINTS[state.tourIdx].zone);
-    } else {
-      const s = state.tourT * state.tourT * (3 - 2 * state.tourT); // Smoothstep
-      camera.position.lerpVectors(cur.pos, nxt.pos, s);
-      controls.target.lerpVectors(cur.target, nxt.target, s);
-      camera.lookAt(controls.target);
-    }
+    composer.render();
+  } else {
+    renderer.render(scene, camera);
   }
-
-  composer.render();
 }
 
 // ============================================================================
@@ -1572,5 +1774,5 @@ wireInteractions();
 loadEstate().then(() => {
   document.getElementById('loader').classList.add('hidden');
   document.getElementById('access-gate').classList.remove('hidden');
-  animate();
+  renderer.setAnimationLoop(animate);
 });

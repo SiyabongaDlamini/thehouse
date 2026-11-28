@@ -179,6 +179,13 @@ def build_all_materials():
     bsdf.inputs["Roughness"].default_value = 0.22
     mats["brass_gold"] = mat
 
+    # 5B. Liquid Mirror Chrome (Biometric Crown Visor Hardware)
+    mat, nt, bsdf, _ = _new_mat("Mat_Chrome_Liquid")
+    bsdf.inputs["Base Color"].default_value = (0.90, 0.92, 0.96, 1.0)
+    bsdf.inputs["Metallic"].default_value = 1.0
+    bsdf.inputs["Roughness"].default_value = 0.06
+    mats["chrome_liquid"] = mat
+
     # ------------------------------------------------------------------
     # 6. Crystal Architectural Glass (glTF-compliant transparent reflective tint)
     # ------------------------------------------------------------------

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
   <script type="importmap">
     {
       "imports": {
@@ -87,11 +87,12 @@
           <button class="seg-btn active" data-mode="orbit" title="360° Drone Orbit & Zoom">Orbit</button>
           <button class="seg-btn" data-mode="walk" title="First-Person Walkthrough (WASD + Mouse)">Walk</button>
           <button class="seg-btn" data-mode="tour" title="Slow Cinematic Auto-Tour">Guided Tour</button>
+          <button id="btn-vr" class="seg-btn vr-btn" title="Enter Immersive WebXR / VR Headset">Enter VR</button>
         </div>
 
         <div class="segmented" role="group" aria-label="Lighting Mood">
-          <button class="seg-btn active" data-mood="golden" title="Golden Hour Sunlight">Golden</button>
-          <button class="seg-btn" data-mood="twilight" title="Evening Gala Illumination">Twilight</button>
+          <button class="seg-btn" data-mood="golden" title="Golden Hour Sunlight">Golden</button>
+          <button class="seg-btn active" data-mood="twilight" title="Evening Gala Illumination">Twilight</button>
           <button class="seg-btn" data-mood="daylight" title="Crisp Architectural Daylight">Daylight</button>
         </div>
 
@@ -222,6 +223,9 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=4"></script>
+  <!-- Subtle Toast Notification (e.g. WebXR status) -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./app.js?v=5"></script>
 </body>
 </html>

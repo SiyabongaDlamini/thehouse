@@ -182,7 +182,9 @@ def export_web_bundle():
             continue
         if obj.type not in ("MESH", "EMPTY"):
             continue
-        if obj.type == "EMPTY" and not obj.name.startswith("MainDoor_Pivot_"):
+        if obj.type == "EMPTY" and not (
+            obj.name.startswith("MainDoor_Pivot_") or obj.name == "Innovation_Visor_Pivot"
+        ):
             continue
         nm = obj.name
         if (

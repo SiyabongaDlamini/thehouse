@@ -59,50 +59,72 @@ def make_tiered_chandelier(name, x, y, z_ceiling, drop, collection, mats):
 
 
 def make_club_armchair(name, x, y, z, yaw_deg, collection, mats):
-    """Create a sculptural cognac leather & walnut lounge armchair."""
+    """Create a sculptural executive cognac-leather club armchair with tapered walnut legs, brass ferrules & rolled arms."""
     bm_leath = bmesh.new()
     bm_wood = bmesh.new()
+    bm_brass = bmesh.new()
     rot = Matrix.Rotation(math.radians(yaw_deg), 4, "Z")
     base = Matrix.Translation((x, y, z)) @ rot
 
-    # Walnut legs
-    for lx in (-0.36, 0.36):
-        for ly in (-0.36, 0.36):
-            m = base @ Matrix.Translation((lx, ly, 0.11)) @ Matrix.Diagonal((0.05, 0.05, 0.22, 1.0))
-            bmesh.ops.create_cube(bm_wood, size=1.0, matrix=m)
-    # Seat cushion, backrest, left/right arms
-    bmesh.ops.create_cube(bm_leath, size=1.0, matrix=base @ Matrix.Translation((0.0, 0.0, 0.32)) @ Matrix.Diagonal((0.78, 0.78, 0.22, 1.0)))
-    bmesh.ops.create_cube(bm_leath, size=1.0, matrix=base @ Matrix.Translation((0.0, 0.34, 0.62)) @ Matrix.Rotation(math.radians(-10), 4, "X") @ Matrix.Diagonal((0.78, 0.18, 0.56, 1.0)))
-    for sx in (-0.36, 0.36):
-        bmesh.ops.create_cube(bm_leath, size=1.0, matrix=base @ Matrix.Translation((sx, 0.04, 0.50)) @ Matrix.Diagonal((0.14, 0.72, 0.32, 1.0)))
+    # Tapered walnut legs + antique brass foot ferrules
+    for lx in (-0.34, 0.34):
+        for ly in (-0.33, 0.33):
+            splay = Matrix.Rotation(math.radians(-4 if ly < 0 else 6), 4, "X")
+            m_leg = base @ Matrix.Translation((lx, ly, 0.13)) @ splay
+            bmesh.ops.create_cone(bm_wood, cap_ends=True, segments=10, radius1=0.020, radius2=0.032, depth=0.22, matrix=m_leg)
+            m_fer = base @ Matrix.Translation((lx, ly, 0.025)) @ splay
+            bmesh.ops.create_cone(bm_brass, cap_ends=True, segments=10, radius1=0.019, radius2=0.022, depth=0.05, matrix=m_fer)
 
-    o_w = create_mesh_object(f"{name}_Wood", bm_wood, collection, mat=mats["walnut_wood"], smooth=False)
-    o_l = create_mesh_object(f"{name}_Leather", bm_leath, collection, mat=mats["cognac_leather"], smooth=False)
-    add_bevel(o_l, width=0.035, segments=2)
-    return [o_w, o_l]
+    # Walnut lower apron frame
+    bmesh.ops.create_cube(bm_wood, size=1.0, matrix=base @ Matrix.Translation((0.0, 0.0, 0.22)) @ Matrix.Diagonal((0.76, 0.74, 0.06, 1.0)))
+
+    # Sculpted curved seat cushion + plush lumbar cushion
+    bmesh.ops.create_cube(bm_leath, size=1.0, matrix=base @ Matrix.Translation((0.0, -0.02, 0.33)) @ Matrix.Diagonal((0.62, 0.66, 0.18, 1.0)))
+    # Curved backrest shell + inner plush back cushion
+    bmesh.ops.create_cube(bm_leath, size=1.0, matrix=base @ Matrix.Translation((0.0, 0.31, 0.60)) @ Matrix.Rotation(math.radians(-12), 4, "X") @ Matrix.Diagonal((0.76, 0.14, 0.56, 1.0)))
+    bmesh.ops.create_cube(bm_leath, size=1.0, matrix=base @ Matrix.Translation((0.0, 0.21, 0.55)) @ Matrix.Rotation(math.radians(-14), 4, "X") @ Matrix.Diagonal((0.58, 0.13, 0.40, 1.0)))
+    # Rolled curved club armrests (cylindrical top bolsters over tapered panels)
+    for sx in (-0.35, 0.35):
+        bmesh.ops.create_cube(bm_leath, size=1.0, matrix=base @ Matrix.Translation((sx, 0.02, 0.44)) @ Matrix.Diagonal((0.12, 0.68, 0.28, 1.0)))
+        m_roll = base @ Matrix.Translation((sx, 0.02, 0.58)) @ Matrix.Rotation(math.radians(90), 4, "X")
+        bmesh.ops.create_cone(bm_leath, cap_ends=True, segments=12, radius1=0.072, radius2=0.072, depth=0.70, matrix=m_roll)
+
+    o_w = create_mesh_object(f"{name}_Wood", bm_wood, collection, mat=mats["walnut_wood"], smooth=True)
+    o_b = create_mesh_object(f"{name}_Brass", bm_brass, collection, mat=mats["brass_gold"], smooth=True)
+    o_l = create_mesh_object(f"{name}_Leather", bm_leath, collection, mat=mats["cognac_leather"], smooth=True)
+    add_bevel(o_l, width=0.04, segments=2)
+    return [o_w, o_b, o_l]
 
 
 def make_lounge_sofa(name, x, y, z, yaw_deg, collection, mats):
-    """Create an executive cream linen & walnut 3-seat sofa."""
+    """Create a tailored executive cream-linen & walnut 3-seat sofa with bolster pillows & brass legs."""
     bm_fab = bmesh.new()
     bm_wood = bmesh.new()
+    bm_brass = bmesh.new()
     rot = Matrix.Rotation(math.radians(yaw_deg), 4, "Z")
     base = Matrix.Translation((x, y, z)) @ rot
 
-    # Walnut plinth base
-    bmesh.ops.create_cube(bm_wood, size=1.0, matrix=base @ Matrix.Translation((0.0, 0.0, 0.10)) @ Matrix.Diagonal((2.35, 0.92, 0.16, 1.0)))
-    # Seat cushions (3 sections)
-    for sx in (-0.72, 0.0, 0.72):
-        bmesh.ops.create_cube(bm_fab, size=1.0, matrix=base @ Matrix.Translation((sx, -0.04, 0.31)) @ Matrix.Diagonal((0.70, 0.78, 0.22, 1.0)))
-    # Backrest & arms
-    bmesh.ops.create_cube(bm_fab, size=1.0, matrix=base @ Matrix.Translation((0.0, 0.36, 0.56)) @ Matrix.Diagonal((2.34, 0.20, 0.56, 1.0)))
-    for sx in (-1.10, 1.10):
-        bmesh.ops.create_cube(bm_fab, size=1.0, matrix=base @ Matrix.Translation((sx, 0.0, 0.46)) @ Matrix.Diagonal((0.18, 0.90, 0.44, 1.0)))
+    # Walnut architectural plinth + tapered brass feet
+    bmesh.ops.create_cube(bm_wood, size=1.0, matrix=base @ Matrix.Translation((0.0, 0.0, 0.14)) @ Matrix.Diagonal((2.32, 0.90, 0.10, 1.0)))
+    for lx in (-1.04, 0.0, 1.04):
+        for ly in (-0.36, 0.36):
+            bmesh.ops.create_cone(bm_brass, cap_ends=True, segments=10, radius1=0.018, radius2=0.026, depth=0.10, matrix=base @ Matrix.Translation((lx, ly, 0.05)))
+    # 3 plush tailored seat cushions + 3 back pillows
+    for sx in (-0.70, 0.0, 0.70):
+        bmesh.ops.create_cube(bm_fab, size=1.0, matrix=base @ Matrix.Translation((sx, -0.05, 0.30)) @ Matrix.Diagonal((0.68, 0.76, 0.21, 1.0)))
+        bmesh.ops.create_cube(bm_fab, size=1.0, matrix=base @ Matrix.Translation((sx, 0.25, 0.56)) @ Matrix.Rotation(math.radians(-10), 4, "X") @ Matrix.Diagonal((0.66, 0.18, 0.42, 1.0)))
+    # Outer back & sculptural rolled arms
+    bmesh.ops.create_cube(bm_fab, size=1.0, matrix=base @ Matrix.Translation((0.0, 0.38, 0.54)) @ Matrix.Diagonal((2.32, 0.16, 0.54, 1.0)))
+    for sx in (-1.08, 1.08):
+        bmesh.ops.create_cube(bm_fab, size=1.0, matrix=base @ Matrix.Translation((sx, 0.0, 0.42)) @ Matrix.Diagonal((0.16, 0.88, 0.38, 1.0)))
+        m_arm = base @ Matrix.Translation((sx, 0.0, 0.60)) @ Matrix.Rotation(math.radians(90), 4, "X")
+        bmesh.ops.create_cone(bm_fab, cap_ends=True, segments=12, radius1=0.085, radius2=0.085, depth=0.88, matrix=m_arm)
 
     o_w = create_mesh_object(f"{name}_Base", bm_wood, collection, mat=mats["walnut_wood"], smooth=False)
-    o_f = create_mesh_object(f"{name}_Fabric", bm_fab, collection, mat=mats["linen_cream"], smooth=False)
-    add_bevel(o_f, width=0.035, segments=2)
-    return [o_w, o_f]
+    o_b = create_mesh_object(f"{name}_Brass", bm_brass, collection, mat=mats["brass_gold"], smooth=True)
+    o_f = create_mesh_object(f"{name}_Fabric", bm_fab, collection, mat=mats["linen_cream"], smooth=True)
+    add_bevel(o_f, width=0.038, segments=2)
+    return [o_w, o_b, o_f]
 
 
 def build_interior_sanctuary(mats):
@@ -235,13 +257,19 @@ def build_interior_sanctuary(mats):
     obj_fp = create_mesh_object("Lounge_Fireplace", bm_fp, col_int, mat=mats["limestone_trim"], smooth=False)
     add_bevel(obj_fp, width=0.012, segments=2)
 
-    # Firebox Dark Matte Cast-Iron Back + Charred Logs + Warm Ember Bed
+    # Firebox Dark Matte Cast-Iron Back + Forged Iron Grate + Charred Split Logs + Warm Ember Bed
     make_box("Lounge_Firebox", -5.22, -4.95, 4.65, 6.15, 0.22, 1.55, col_int, mat=mats["bronze_dark"])
+    bm_grate = bmesh.new()
+    for gy in (4.92, 5.16, 5.40, 5.64, 5.88):
+        add_box_to_bm(bm_grate, -4.92, -4.56, gy - 0.015, gy + 0.015, 0.28, 0.31)
+    for gx in (-4.88, -4.60):
+        add_box_to_bm(bm_grate, gx - 0.018, gx + 0.018, 4.88, 5.92, 0.22, 0.30)
+    create_mesh_object("Lounge_FireGrate", bm_grate, col_int, mat=mats["bronze_dark"], smooth=False)
     bm_logs = bmesh.new()
-    for fy, ang_z in ((5.12, 0.25), (5.40, -0.18), (5.68, 0.35)):
-        m_log = Matrix.Translation((-4.78, fy, 0.38)) @ Matrix.Rotation(ang_z, 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "X")
-        bmesh.ops.create_cone(bm_logs, cap_ends=True, segments=10, radius1=0.08, radius2=0.06, depth=0.65, matrix=m_log)
-    create_mesh_object("Lounge_FireLogs", bm_logs, col_int, mat=mats["walnut_wood"], smooth=True)
+    for fy, fz, ang_z in ((5.08, 0.38, 0.24), (5.40, 0.37, -0.15), (5.70, 0.38, 0.32), (5.26, 0.48, -0.42), (5.52, 0.47, 0.38)):
+        m_log = Matrix.Translation((-4.76, fy, fz)) @ Matrix.Rotation(ang_z, 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "X")
+        bmesh.ops.create_cone(bm_logs, cap_ends=True, segments=12, radius1=0.075, radius2=0.055, depth=0.68, matrix=m_log)
+    create_mesh_object("Lounge_FireLogs", bm_logs, col_int, mat=mats["tree_bark"], smooth=True)
 
     bm_fire = bmesh.new()
     for fy in (5.05, 5.28, 5.42, 5.62, 5.75):
@@ -390,13 +418,86 @@ def build_interior_sanctuary(mats):
     bmesh.ops.create_cone(bm_st, cap_ends=True, segments=36, radius1=1.95, radius2=1.95, depth=0.14, matrix=Matrix.Translation((-8.9, 0.5, 0.07)))
     bmesh.ops.create_cone(bm_st, cap_ends=True, segments=36, radius1=1.55, radius2=1.55, depth=0.14, matrix=Matrix.Translation((-8.9, 0.5, 0.21)))
     create_mesh_object("Innovation_ShowcaseStage", bm_st, col_int, mat=mats["limestone_trim"], smooth=True)
-    # Central Illuminated Architectural Sculpture Plinth & Brass Rings
+    # Central Illuminated Pedestal & Floating Chrome Biometric Crown Visor (rotates in WebGL!)
     bm_pl = bmesh.new()
-    bmesh.ops.create_cone(bm_pl, cap_ends=True, segments=24, radius1=0.52, radius2=0.48, depth=0.92, matrix=Matrix.Translation((-8.9, 0.5, 0.74)))
+    bmesh.ops.create_cone(bm_pl, cap_ends=True, segments=32, radius1=0.52, radius2=0.46, depth=0.92, matrix=Matrix.Translation((-8.9, 0.5, 0.74)))
     create_mesh_object("Innovation_CenterPlinth", bm_pl, col_int, mat=mats["marble_nero"], smooth=True)
-    bm_orb = bmesh.new()
-    bmesh.ops.create_icosphere(bm_orb, subdivisions=2, radius=0.38, matrix=Matrix.Translation((-8.9, 0.5, 1.72)))
-    create_mesh_object("Innovation_SpatialModel", bm_orb, col_int, mat=mats["brass_gold"], smooth=False)
+    # Recessed luminous holographic base ring on plinth top
+    bm_pring = bmesh.new()
+    for i in range(28):
+        a = 2 * math.pi * (i / 28.0)
+        bmesh.ops.create_cube(
+            bm_pring, size=1.0,
+            matrix=Matrix.Translation((-8.9 + 0.42 * math.cos(a), 0.5 + 0.42 * math.sin(a), 1.21))
+            @ Matrix.Rotation(a, 4, "Z") @ Matrix.Diagonal((0.025, 0.11, 0.018, 1.0))
+        )
+    create_mesh_object("Innovation_PlinthRing", bm_pring, col_int, mat=mats["lantern_glow"], smooth=False)
+
+    # Sculpted Chrome Biometric Crown Visor (local origin at (-8.9, 0.5, 1.72) so Three.js smoothly levitates & spins it!)
+    visor_pivot = bpy.data.objects.new("Innovation_Visor_Pivot", None)
+    visor_pivot.location = (-8.9, 0.5, 1.72)
+    col_int.objects.link(visor_pivot)
+
+    bm_chrome = bmesh.new()
+    bm_lens = bmesh.new()
+    bm_glow_v = bmesh.new()
+    segs_v = 36
+    # Aerodynamic full-360 sculptural liquid-chrome crown band + raised brow crest
+    for i in range(segs_v):
+        a0 = 2.0 * math.pi * (i / segs_v)
+        # Elliptical cranial profile (slightly deeper front-to-back along X/Y)
+        rx, ry = 0.42, 0.34
+        px, py = rx * math.cos(a0), ry * math.sin(a0)
+        tang_ang = math.atan2(ry * math.cos(a0), -rx * math.sin(a0))
+        # Taper height: sleek wider front visor (+X side) tapering to refined neural crown band in back
+        front_fac = 0.5 + 0.5 * math.cos(a0)
+        band_h = 0.075 + 0.115 * (front_fac ** 1.6)
+        z_off = 0.025 * math.cos(a0)
+        seg_w = (2.0 * math.pi * 0.40 / segs_v) * 1.18
+
+        # Outer liquid-chrome upper & lower structural crown rails
+        for s_z in (-1, 1):
+            m_rail = (
+                Matrix.Translation((px, py, z_off + s_z * band_h * 0.44))
+                @ Matrix.Rotation(tang_ang, 4, "Z")
+                @ Matrix.Diagonal((seg_w, 0.036, 0.024, 1.0))
+            )
+            bmesh.ops.create_cube(bm_chrome, size=1.0, matrix=m_rail)
+
+        # Front 170-deg dark obsidian mirror optical visor lens + rear brushed chrome cranial band
+        if math.cos(a0) > -0.15:
+            m_l = (
+                Matrix.Translation((px * 1.02, py * 1.02, z_off))
+                @ Matrix.Rotation(tang_ang, 4, "Z")
+                @ Matrix.Diagonal((seg_w, 0.022, band_h * 0.78, 1.0))
+            )
+            bmesh.ops.create_cube(bm_lens, size=1.0, matrix=m_l)
+            # Subtle hairline luminous neural optical slit across visor center
+            m_gl = (
+                Matrix.Translation((px * 1.045, py * 1.045, z_off + 0.008))
+                @ Matrix.Rotation(tang_ang, 4, "Z")
+                @ Matrix.Diagonal((seg_w * 0.96, 0.008, 0.010, 1.0))
+            )
+            bmesh.ops.create_cube(bm_glow_v, size=1.0, matrix=m_gl)
+        else:
+            m_bk = (
+                Matrix.Translation((px, py, z_off))
+                @ Matrix.Rotation(tang_ang, 4, "Z")
+                @ Matrix.Diagonal((seg_w, 0.028, band_h * 0.72, 1.0))
+            )
+            bmesh.ops.create_cube(bm_chrome, size=1.0, matrix=m_bk)
+
+    # Twin biometric temple sensor medallions (left & right at ±Y)
+    for sy in (-0.35, 0.35):
+        m_t = Matrix.Translation((0.02, sy, 0.0)) @ Matrix.Rotation(math.radians(90), 4, "X")
+        bmesh.ops.create_cone(bm_chrome, cap_ends=True, segments=20, radius1=0.068, radius2=0.056, depth=0.032, matrix=m_t)
+        bmesh.ops.create_cone(bm_glow_v, cap_ends=True, segments=20, radius1=0.036, radius2=0.036, depth=0.038, matrix=m_t)
+
+    o_vc = create_mesh_object("Innovation_Visor_Chrome", bm_chrome, col_int, mat=mats.get("chrome_liquid", mats["brass_gold"]), smooth=True)
+    o_vl = create_mesh_object("Innovation_Visor_Lens", bm_lens, col_int, mat=mats["bronze_dark"], smooth=True)
+    o_vg = create_mesh_object("Innovation_Visor_Accent", bm_glow_v, col_int, mat=mats["lantern_glow"], smooth=True)
+    for ov in (o_vc, o_vl, o_vg):
+        ov.parent = visor_pivot
     # Suspended Halo Light Ring above Stage
     bm_halo = bmesh.new()
     for i in range(32):

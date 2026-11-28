@@ -215,14 +215,26 @@ def gen_marble_and_wood(size=512):
     rgb_n = nero[None, None, :] * (1.0 - white_line[:, :, None]) + calcite[None, None, :] * white_line[:, :, None]
     _save_rgb(rgb_n, "marble_nero_albedo.png")
 
-    # 3. Figured Dark Walnut Wood
-    nw = _tileable_fbm(size, (4, 8, 16, 32), (0.5, 0.25, 0.15, 0.10), seed=71)
-    grain = 0.5 + 0.5 * np.sin((yy * 18.0 + nw * 4.5) * math.pi)
-    dark_w = np.array([58.0, 34.0, 20.0], dtype=np.float32)
-    mid_w = np.array([108.0, 68.0, 40.0], dtype=np.float32)
-    rgb_w = dark_w[None, None, :] * (1.0 - grain[:, :, None]) + mid_w[None, None, :] * grain[:, :, None]
+    # 3. Architectural Quarter-Sawn Dark Walnut Wood (fine straight grain, zero wavy marbling!)
+    nw_fine = _tileable_fbm(size, (8, 16, 32, 64), (0.35, 0.30, 0.22, 0.13), seed=71)
+    nw_long = _tileable_fbm(size, (4, 8, 16), (0.50, 0.30, 0.20), seed=73)
+    # Fine parallel architectural grain fibers along X, tightly packed along Y
+    fiber = 0.5 + 0.5 * np.sin((yy * 64.0 + nw_long * 1.35 + nw_fine * 0.45) * math.pi)
+    fine_pores = np.power(nw_fine, 1.4)
+    # Subtle plank joints every 1/6 tile
+    plank_f = (yy * 6.0) % 1.0
+    plank_seam = np.clip(np.minimum(plank_f, 1.0 - plank_f) / 0.015, 0.0, 1.0)
+    pi_w = np.floor(yy * 6.0).astype(np.int32)
+    rng_w = np.random.default_rng(74)
+    ptone_w = rng_w.uniform(0.86, 1.10, size=6)[pi_w]
+
+    dark_w = np.array([38.0, 22.0, 13.0], dtype=np.float32)
+    mid_w = np.array([76.0, 46.0, 27.0], dtype=np.float32)
+    blend_w = np.clip(fiber * 0.55 + fine_pores * 0.45, 0.0, 1.0)
+    rgb_w = (dark_w[None, None, :] * (1.0 - blend_w[:, :, None]) + mid_w[None, None, :] * blend_w[:, :, None])
+    rgb_w = rgb_w * ptone_w[:, :, None] * (0.35 + 0.65 * plank_seam[:, :, None])
     _save_rgb(rgb_w, "walnut_albedo.png")
-    _save_rgb(_height_to_normal(grain * 0.5 + nw * 0.5, strength=1.5), "walnut_normal.png")
+    _save_rgb(_height_to_normal(plank_seam * 0.55 + fiber * 0.25 + fine_pores * 0.20, strength=1.4), "walnut_normal.png")
 
     # 4. Oiled Teak Deck Planks
     planks = 12
@@ -322,40 +334,43 @@ def gen_architectural_screens():
         bx += w
     img.save(os.path.join(TEX_DIR, "investor_display.png"), optimize=True)
 
-    # 2. Innovation & Collaboration Suite Spatial Board (1024x512)
-    img2 = Image.new("RGB", (1024, 512), (242, 239, 233))
+    # 2. Innovation & Collaboration Suite Dark Obsidian Glass Screen (1024x512 — razor-sharp, zero bloom washout!)
+    img2 = Image.new("RGB", (1024, 512), (13, 16, 22))
     d2 = ImageDraw.Draw(img2)
-    ink = (28, 32, 38)
-    acc = (164, 124, 62)
-    d2.rectangle([24, 24, 1000, 488], outline=(190, 182, 168), width=3)
-    # Subtle architectural grid
+    ink = (242, 238, 230)
+    acc = (214, 174, 102)
+    sub_txt = (146, 154, 168)
+    d2.rectangle([24, 24, 1000, 488], outline=(68, 58, 42), width=2)
+    # Subtle dark architectural blueprint grid
     for gx in range(64, 980, 48):
-        d2.line([(gx, 108), (gx, 464)], fill=(228, 224, 216), width=1)
+        d2.line([(gx, 108), (gx, 464)], fill=(22, 27, 36), width=1)
     for gy in range(108, 464, 48):
-        d2.line([(64, gy), (960, gy)], fill=(228, 224, 216), width=1)
-    d2.text((58, 46), "THE HOUSE  —  INNOVATION & DEAL-FLOW MASTERPLAN", fill=ink, font=_load_font(26))
-    d2.text((58, 82), "SPATIAL COMPUTING ARCHITECTURE  •  CLOUD PIXEL STREAMING  •  CRYPTOGRAPHIC TRUST", fill=acc, font=_load_font(14))
+        d2.line([(64, gy), (960, gy)], fill=(22, 27, 36), width=1)
+    d2.line([(58, 110), (966, 110)], fill=(76, 65, 48), width=2)
 
-    # Draw stylized architectural U-plan diagram on left + roadmap on right
-    d2.rectangle([90, 150, 470, 235], outline=ink, width=4)
-    d2.rectangle([90, 235, 175, 420], outline=ink, width=4)
-    d2.rectangle([385, 235, 470, 420], outline=ink, width=4)
-    d2.rectangle([235, 265, 325, 395], fill=(178, 214, 224), outline=acc, width=3)
+    d2.text((58, 44), "THE HOUSE  —  INNOVATION & DEAL-FLOW MASTERPLAN", fill=ink, font=_load_font(26))
+    d2.text((58, 80), "BIOMETRIC SPATIAL COMPUTING  •  CLOUD PIXEL STREAMING  •  CRYPTOGRAPHIC TRUST", fill=acc, font=_load_font(14))
+
+    # Crisp luminous architectural U-plan diagram on obsidian slate
+    d2.rectangle([90, 150, 470, 235], fill=(20, 25, 34), outline=ink, width=3)
+    d2.rectangle([90, 235, 175, 420], fill=(20, 25, 34), outline=ink, width=3)
+    d2.rectangle([385, 235, 470, 420], fill=(20, 25, 34), outline=ink, width=3)
+    d2.rectangle([235, 265, 325, 395], fill=(24, 78, 96), outline=acc, width=2)
     d2.text((220, 182), "MAIN HALL", fill=ink, font=_load_font(18))
     d2.text((205, 412), "REFLECTING POOL", fill=acc, font=_load_font(14))
-    d2.text((96, 305), "WEST\nSUITE", fill=ink, font=_load_font(15))
-    d2.text((394, 305), "EAST\nSUITE", fill=ink, font=_load_font(15))
+    d2.text((98, 305), "WEST\nSUITE", fill=ink, font=_load_font(15))
+    d2.text((396, 305), "EAST\nSUITE", fill=ink, font=_load_font(15))
 
     milestones = [
         ("M1–3  ALPHA ESTATE", "Single-estate spatial prototype, 20 Founding Principals"),
-        ("M4–9  EXPANSION", "Investor Room, Innovation Stage, 120 paid members"),
+        ("M4–9  EXPANSION", "Investor Room, Biometric Visor Demos, 120 paid members"),
         ("M10–18 MULTI-HOUSE", "DeepTech / Frontier Science Houses + SPV Syndicates"),
     ]
     for i, (mh, md) in enumerate(milestones):
         my = 152 + i * 102
-        d2.rectangle([525, my, 950, my + 82], fill=(252, 250, 246), outline=acc, width=2)
+        d2.rectangle([525, my, 950, my + 82], fill=(19, 23, 31), outline=(88, 74, 52), width=2)
         d2.text((545, my + 14), mh, fill=acc, font=_load_font(18))
-        d2.text((545, my + 44), md, fill=ink, font=_load_font(15))
+        d2.text((545, my + 44), md, fill=sub_txt, font=_load_font(15))
     img2.save(os.path.join(TEX_DIR, "innovation_board.png"), optimize=True)
 
 
